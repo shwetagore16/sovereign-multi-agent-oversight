@@ -1,0 +1,87 @@
+﻿version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sovereign}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_DB: ${POSTGRES_DB:-oversight}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sovereign}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  nats:
+    image: nats:2-alpine
+    command: ["-js"]
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+
+  opa:
+    image: openpolicyagent/opa:latest
+    command: ["run", "--server", "--addr=:8181"]
+    ports:
+      - "8181:8181"
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./dashboard/grafana/provisioning/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./dashboard/grafana/provisioning:/etc/grafana/provisioning
+      - ./dashboard/grafana/dashboards:/var/lib/grafana/dashboards
+
+  # --- application services: uncomment as each member's Dockerfile is ready ---
+  # policyiq:
+  #   build: ./policyiq
+  #   env_file: .env
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #
+  # prutl:
+  #   build: ./prutl
+  #   env_file: .env
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #     nats:
+  #       condition: service_started
+  #     opa:
+  #       condition: service_started
+  #   ports:
+  #     - "8000:8000"
+  #
+  # kalki:
+  #   build: ./kalki
+  #   env_file: .env
+  #   depends_on:
+  #     - nats
+  #     - postgres
+  #
+  # dashboard:
+  #   build: ./dashboard/streamlit_app
+  #   env_file: .env
+  #   depends_on:
+  #     - prutl
+  #   ports:
+  #     - "8501:8501"
+
+volumes:
+  postgres_data:

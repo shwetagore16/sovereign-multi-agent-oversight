@@ -1,0 +1,28 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Env files (never commit real secrets)
+.env
+*.env.local
+
+# Docker
+*.log
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Data
+*.db
+*.sqlite3
+
+# Node (only relevant if the Advanced React dashboard is ever added)
+node_modules/
