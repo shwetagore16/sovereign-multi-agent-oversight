@@ -26,3 +26,4 @@ Thumbs.db
 
 # Node (only relevant if the Advanced React dashboard is ever added)
 node_modules/
+policyiq/policies/bundles/
