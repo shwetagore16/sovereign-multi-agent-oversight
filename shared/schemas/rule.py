@@ -27,6 +27,7 @@ class ApplicableAction(str, Enum):
     TOOL_USE = "tool-use"
     RATE_LIMIT = "rate-limit"
     AGENT_COMMUNICATION = "agent-communication"
+    GOVERNANCE = "governance"  # process/compliance obligations not tied to a specific technical action
 
 
 class RuleStatus(str, Enum):
