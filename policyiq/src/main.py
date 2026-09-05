@@ -18,6 +18,7 @@ from ingest.loader import load_document
 from extract.extractor import extract_rules_from_text
 from review import store, queue
 from review.queue import ReviewError
+from compile.bundle_compiler import compile_bundle, list_versions, rollback_to_version, CompileError
 
 app = FastAPI(
     title="PolicyIQ",
@@ -97,4 +98,34 @@ def reject_rule(rule_id: str, req: ReviewDecisionRequest):
     try:
         return queue.reject_rule(rule_id, reviewed_by=req.reviewed_by, reason=req.reason)
     except ReviewError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.post("/compile")
+def compile_active_rules():
+    """FR-4: Compiles all currently ACTIVE rules into a new Rego bundle version."""
+    active_rules = store.list_rules(status=RuleStatus.ACTIVE)
+    try:
+        metadata = compile_bundle(active_rules)
+    except CompileError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return metadata
+
+
+@app.get("/bundles")
+def get_bundle_versions():
+    """FR-6: Lists all compiled bundle versions."""
+    return list_versions()
+
+
+class RollbackRequest(BaseModel):
+    version: int
+
+
+@app.post("/bundles/rollback")
+def rollback_bundle(req: RollbackRequest):
+    """FR-6: Rolls back to a previous bundle version."""
+    try:
+        return rollback_to_version(req.version)
+    except CompileError as e:
         raise HTTPException(status_code=400, detail=str(e))
