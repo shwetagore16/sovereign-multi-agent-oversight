@@ -1,0 +1,23 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: "prutl-gateway"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["prutl:8000"]
+
+  - job_name: "kalki-engine"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["kalki:8001"]
+
+  - job_name: "policyiq"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["policyiq:8002"]
+
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]

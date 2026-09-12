@@ -1,4 +1,4 @@
-﻿# Python
+# Python
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -24,6 +24,6 @@ Thumbs.db
 *.db
 *.sqlite3
 
-# Node (only relevant if the Advanced React dashboard is ever added)
+# Node
 node_modules/
-policyiq/policies/bundles/
+policyiq/policies/bundles/*.tar.gz

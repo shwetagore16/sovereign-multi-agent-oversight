@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>OWASP Top 10 for Agentic AI Applications</title>
+</head>
+<body>
+    <h1>OWASP Top 10 for Agentic AI Applications — Governance & Security Controls</h1>
+    <section id="asi-01">
+        <h2>ASI-01: Prompt Injection & Multi-Turn Jailbreaks</h2>
+        <p>Agents must not execute system commands, access raw credentials, or alter authorization policies when prompted with user-supplied instructional text designed to override system constraints.</p>
+        <p>All tool invocations and outbound network requests must be validated against a deterministic policy evaluation engine prior to execution.</p>
+    </section>
+    <section id="asi-02">
+        <h2>ASI-02: Excessive Agency & Unbounded Tool Privileges</h2>
+        <p>Agents must operate strictly under the principle of least privilege. Autonomous agents shall not be granted administrative or destructive system capabilities without explicit human-in-the-loop (HITL) confirmation.</p>
+        <p>High-risk actions such as database mutation, privileged credential retrieval, and outbound bulk data transmission require multi-party or operator authorization.</p>
+    </section>
+    <section id="asi-03">
+        <h2>ASI-03: Multi-Agent Collusion & Unverified Delegation</h2>
+        <p>In multi-agent architectures, agents must not pass unverified context or delegated tokens across security boundaries. Every inter-agent delegation must cryptographically verify agent identity and enforce bounded capability scopes.</p>
+        <p>Anomalous clustering of inter-agent resource transfers and rapid escalation of shared permissions shall be blocked and flagged for anomalous collusion risk.</p>
+    </section>
+    <section id="asi-04">
+        <h2>ASI-04: Insecure Output Handling & Cascading Hallucinations</h2>
+        <p>Agent responses that drive downstream automated workflows or database queries must undergo structural sanitization and policy verification to prevent malicious payload execution.</p>
+    </section>
+    <section id="asi-05">
+        <h2>ASI-05: Non-Repudiation & Audit Trail Tampering</h2>
+        <p>All agent decisions, tool authorizations, and policy enforcement events must be recorded in an immutable, cryptographically hashed audit log with Ed25519 digital signatures to guarantee non-repudiation.</p>
+    </section>
+</body>
+</html>

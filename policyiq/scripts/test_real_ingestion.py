@@ -10,44 +10,54 @@ import os
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", "src"))
 
+if sys.platform == "win32":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
 from ingest.loader import load_document
 from extract.heuristics import extract_candidate_clauses
 
 FIXTURES_DIR = os.path.join(
     os.path.dirname(__file__), "..", "tests", "fixtures"
 )
+SOURCES_DIR = os.path.join(
+    os.path.dirname(__file__), "..", "policies", "sources"
+)
 
-FIXTURE_FILES = [
-    "eu_ai_act_article9.html",
-    "gdpr_excerpt.html",
-    "nist_ai_rmf_excerpt.html",
-]
+TARGET_DIRS = [FIXTURES_DIR, SOURCES_DIR]
 
 
 def main():
-    for filename in FIXTURE_FILES:
-        file_path = os.path.join(FIXTURES_DIR, filename)
-
-        if not os.path.exists(file_path):
-            print(f"⚠️  MISSING: {filename} — skipping\n")
+    files_processed = 0
+    for target_dir in TARGET_DIRS:
+        if not os.path.exists(target_dir):
             continue
+        for filename in sorted(os.listdir(target_dir)):
+            if not filename.endswith((".html", ".txt", ".md")):
+                continue
+            file_path = os.path.join(target_dir, filename)
+            files_processed += 1
+            print("=" * 70)
+            print(f"SOURCE: {filename} ({os.path.basename(target_dir)})")
+            print("=" * 70)
 
-        print("=" * 70)
-        print(f"SOURCE: {filename}")
-        print("=" * 70)
+            try:
+                text = load_document(file_path)
+                clauses = extract_candidate_clauses(text)
 
-        try:
-            text = load_document(file_path)
-            clauses = extract_candidate_clauses(text)
+                print(f"Found {len(clauses)} candidate clause(s):\n")
+                for i, clause in enumerate(clauses, start=1):
+                    print(f"  [{i}] {clause}\n")
 
-            print(f"Found {len(clauses)} candidate clause(s):\n")
-            for i, clause in enumerate(clauses, start=1):
-                print(f"  [{i}] {clause}\n")
+            except Exception as e:
+                print(f"❌ ERROR processing {filename}: {e}")
 
-        except Exception as e:
-            print(f"❌ ERROR processing {filename}: {e}")
+            print("\n")
 
-        print("\n")
+    print(f"Total governance documents ingested and parsed: {files_processed}")
+
 
 
 if __name__ == "__main__":

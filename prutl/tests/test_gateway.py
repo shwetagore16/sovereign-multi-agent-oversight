@@ -47,7 +47,7 @@ AUDIENCE = "sovereign-oversight"
 
 ADMIN_KEY = "test-admin-api-key-for-gateway-tests"
 
-OPA_QUERY_URL = "http://127.0.0.1:8181" + opa_client.AUTHORIZE_PATH
+OPA_QUERY_URL = opa_client.get_opa_url() + opa_client.AUTHORIZE_PATH
 
 
 def _now():

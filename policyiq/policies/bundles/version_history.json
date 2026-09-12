@@ -1,0 +1,11 @@
+[
+  {
+    "version": 1,
+    "created_at": "2026-09-12T17:38:09.536720+00:00",
+    "rule_count": 1,
+    "rule_ids": [
+      "eu_ai_act_article9-001"
+    ],
+    "bundle_path": "C:\\Users\\adiin\\OneDrive\\Desktop\\sovereign-multi-agent-oversight-main\\policyiq\\scripts\\..\\src\\compile\\..\\..\\policies\\bundles\\v1\\policy.rego"
+  }
+]

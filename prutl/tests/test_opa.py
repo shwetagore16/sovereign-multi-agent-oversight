@@ -26,7 +26,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from gateway import opa, opa_client
 
-BASE_OPA = "http://127.0.0.1:8181"
+BASE_OPA = opa_client.get_opa_url()
 BASE_OPA_QUERY = BASE_OPA + opa_client.AUTHORIZE_PATH
 POLICYIQ_TARGET = "http://policyiq:8000"
 

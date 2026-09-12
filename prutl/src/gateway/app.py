@@ -215,6 +215,45 @@ def health() -> dict[str, str]:
 
 
 # ---------------------------------------------------------------------------
+# Identity & Auth API (issue #12, #13) — challenge, registration, token
+# ---------------------------------------------------------------------------
+
+@app.post("/identity/challenge")
+def get_identity_challenge() -> dict[str, str]:
+    """Generates an Ed25519 registration challenge for an agent."""
+    from identity.registry import generate_challenge
+    return {"challenge": generate_challenge()}
+
+
+@app.post("/identity/register")
+def register_agent(request_data: dict) -> dict:
+    """Registers a new agent with verified Ed25519 proof of possession."""
+    from identity.models import RegisterRequest
+    from identity.registry import register
+    req = RegisterRequest(**request_data)
+    record = register(req)
+    return record.model_dump(mode="json")
+
+
+@app.post("/auth/challenge")
+def get_auth_challenge(payload: dict) -> dict:
+    """Requests a short-lived authentication challenge for token issuance."""
+    from auth.jwt import request_auth_challenge
+    agent_id = UUID(str(payload["agent_id"]))
+    challenge_record = request_auth_challenge(agent_id)
+    return challenge_record.model_dump(mode="json")
+
+
+@app.post("/auth/token")
+def issue_agent_token(payload: dict) -> dict:
+    """Exchanges a signed auth challenge for an active JWT bearer token."""
+    from auth.jwt import TokenRequest, issue_token
+    token_req = TokenRequest(**payload)
+    token_record = issue_token(token_req)
+    return token_record.model_dump(mode="json")
+
+
+# ---------------------------------------------------------------------------
 # Admin API (issue #18) — suspend / throttle / revoke / reinstate
 # ---------------------------------------------------------------------------
 

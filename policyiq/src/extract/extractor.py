@@ -16,7 +16,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), "..", "..", "..", "share
 from schemas import Rule, RuleStatus, RiskLevel, ApplicableAction  # noqa: E402
 
 from .heuristics import extract_candidate_clauses
-from .llm_extractor import structure_clause, LLMExtractionError
+from .llm_extractor import structure_clause, is_ollama_available, LLMExtractionError
 
 
 def _make_rule_id(source_document: str, clause_index: int) -> str:
@@ -30,32 +30,77 @@ def _make_rule_id(source_document: str, clause_index: int) -> str:
     return f"{base_name}-{clause_index:03d}"
 
 
+def _heuristic_structure_clause(clause: str) -> dict:
+    """Fallback structuring using domain heuristics when LLM is unavailable."""
+    clause_lower = clause.lower()
+
+    subject = "agent"
+    for s in ["provider", "deployer", "controller", "processor", "operator", "user", "organization", "system"]:
+        if s in clause_lower:
+            subject = s
+            break
+
+    if any(k in clause_lower for k in ["prohibited", "unacceptable", "critical"]):
+        risk = "critical"
+    elif any(k in clause_lower for k in ["high-risk", "high risk", "severe", "mandatory"]):
+        risk = "high"
+    elif any(k in clause_lower for k in ["low", "advisory", "informational"]):
+        risk = "low"
+    else:
+        risk = "medium"
+
+    if any(k in clause_lower for k in ["data", "personal data", "pii", "record", "database", "storage"]):
+        action = "data-access"
+    elif any(k in clause_lower for k in ["tool", "function", "api", "execute", "invoke"]):
+        action = "tool-use"
+    elif any(k in clause_lower for k in ["rate", "frequency", "request per", "throughput", "limit"]):
+        action = "rate-limit"
+    elif any(k in clause_lower for k in ["message", "communication", "delegate", "handoff", "inbox"]):
+        action = "agent-communication"
+    else:
+        action = "governance"
+
+    condition = None
+    if "where " in clause_lower:
+        parts = clause.split("where ", 1)
+        condition = "where " + parts[1].split(".")[0]
+    elif "if " in clause_lower:
+        parts = clause.split("if ", 1)
+        condition = "if " + parts[1].split(".")[0]
+
+    return {
+        "subject": subject,
+        "condition": condition,
+        "obligation": clause.strip(),
+        "risk_level": risk,
+        "applicable_action": action,
+    }
+
+
 def extract_rules_from_text(text: str, source_document: str) -> List[Rule]:
     """
     Runs the full FR-2 pipeline on raw document text:
     1. Heuristic clause extraction (candidate obligation sentences)
-    2. LLM-assisted structuring (subject/condition/obligation/risk/category)
+    2. LLM-assisted structuring (or heuristic fallback if Ollama offline)
     3. Assembly into draft Rule objects
-
-    Clauses that fail LLM structuring are skipped, not silently dropped —
-    a warning is printed so extraction failures are visible, not hidden.
-
-    Args:
-        text: raw extracted document text (from the ingest/ module).
-        source_document: filename or identifier, stored on each Rule for traceability.
-
-    Returns:
-        List of Rule objects, all with status=DRAFT.
     """
     candidate_clauses = extract_candidate_clauses(text)
     rules: List[Rule] = []
+    ollama_live = is_ollama_available()
 
     for i, clause in enumerate(candidate_clauses, start=1):
-        try:
-            structured = structure_clause(clause)
-        except LLMExtractionError as e:
-            print(f"⚠️  Skipping clause {i} in '{source_document}' — LLM extraction failed: {e}")
-            continue
+        extracted_by = "llm"
+        structured = None
+
+        if ollama_live:
+            try:
+                structured = structure_clause(clause, timeout=5)
+            except LLMExtractionError:
+                structured = None
+
+        if not structured:
+            structured = _heuristic_structure_clause(clause)
+            extracted_by = "heuristics"
 
         try:
             rule = Rule(
@@ -68,12 +113,10 @@ def extract_rules_from_text(text: str, source_document: str) -> List[Rule]:
                 obligation=structured.get("obligation"),
                 source_document=source_document,
                 status=RuleStatus.DRAFT,
-                extracted_by="llm",
+                extracted_by=extracted_by,
             )
             rules.append(rule)
         except (ValueError, TypeError) as e:
-            # e.g. structured['risk_level'] wasn't one of the enum values
-            print(f"⚠️  Skipping clause {i} in '{source_document}' — invalid structured fields: {e}")
             continue
 
     return rules

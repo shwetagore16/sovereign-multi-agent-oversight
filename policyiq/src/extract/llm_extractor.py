@@ -17,6 +17,21 @@ import requests
 OLLAMA_URL = "http://localhost:11434/api/chat"
 MODEL_NAME = "qwen3:8b"
 
+_OLLAMA_AVAILABLE = None
+
+
+def is_ollama_available() -> bool:
+    global _OLLAMA_AVAILABLE
+    if _OLLAMA_AVAILABLE is not None:
+        return _OLLAMA_AVAILABLE
+    try:
+        r = requests.get("http://localhost:11434", timeout=0.5)
+        _OLLAMA_AVAILABLE = True
+    except Exception:
+        _OLLAMA_AVAILABLE = False
+    return _OLLAMA_AVAILABLE
+
+
 _THINK_BLOCK_PATTERN = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
 
 _SYSTEM_PROMPT = """You are a precise legal/policy clause structuring assistant.

@@ -1,4 +1,4 @@
-﻿version: "3.9"
+version: "3.9"
 
 services:
   postgres:
@@ -33,7 +33,7 @@ services:
   prometheus:
     image: prom/prometheus:latest
     volumes:
-      - ./dashboard/grafana/provisioning/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./dashboard/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
     ports:
       - "9090:9090"
 
@@ -46,42 +46,78 @@ services:
     volumes:
       - ./dashboard/grafana/provisioning:/etc/grafana/provisioning
       - ./dashboard/grafana/dashboards:/var/lib/grafana/dashboards
+    depends_on:
+      - prometheus
 
-  # --- application services: uncomment as each member's Dockerfile is ready ---
-  # policyiq:
-  #   build: ./policyiq
-  #   env_file: .env
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #
-  # prutl:
-  #   build: ./prutl
-  #   env_file: .env
-  #   depends_on:
-  #     postgres:
-  #       condition: service_healthy
-  #     nats:
-  #       condition: service_started
-  #     opa:
-  #       condition: service_started
-  #   ports:
-  #     - "8000:8000"
-  #
-  # kalki:
-  #   build: ./kalki
-  #   env_file: .env
-  #   depends_on:
-  #     - nats
-  #     - postgres
-  #
-  # dashboard:
-  #   build: ./dashboard/streamlit_app
-  #   env_file: .env
-  #   depends_on:
-  #     - prutl
-  #   ports:
-  #     - "8501:8501"
+  policyiq:
+    build:
+      context: .
+      dockerfile: policyiq/Dockerfile
+    env_file: .env
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-sovereign}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-oversight}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8002:8002"
+
+  prutl:
+    build:
+      context: .
+      dockerfile: prutl/Dockerfile
+    env_file: .env
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-sovereign}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-oversight}
+      - PRUTL_OPA_URL=http://opa:8181/v1/data/prutl/allow
+      - PRUTL_NATS_URL=nats://nats:4222
+      - PRUTL_POLICYIQ_URL=http://policyiq:8002/rules?status=active
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_started
+      opa:
+        condition: service_started
+    ports:
+      - "8000:8000"
+
+  kalki:
+    build:
+      context: .
+      dockerfile: kalki/Dockerfile
+    env_file: .env
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-sovereign}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-oversight}
+      - NATS_URL=nats://nats:4222
+    depends_on:
+      - nats
+      - postgres
+    ports:
+      - "8001:8001"
+
+  dashboard:
+    build:
+      context: ./dashboard/streamlit_app
+      dockerfile: Dockerfile
+    env_file: .env
+    environment:
+      - PRUTL_GATEWAY_URL=http://prutl:8000
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-sovereign}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-oversight}
+    depends_on:
+      - prutl
+    ports:
+      - "8501:8501"
+
+  sandbox:
+    build:
+      context: .
+      dockerfile: sandbox/Dockerfile
+    environment:
+      - PRUTL_GATEWAY_URL=http://prutl:8000
+    depends_on:
+      - prutl
+    profiles: ["swarm"]
 
 volumes:
   postgres_data:

@@ -1,0 +1,61 @@
+site_name: Sovereign Multi-Agent Oversight
+site_description: Enterprise-Grade Real-Time Authorization, Dynamic Risk Scoring, and Cryptographic Governance for Autonomous Agent Swarms
+site_author: Sovereign Oversight Engineering Team
+repo_name: sovereign-multi-agent-oversight
+repo_url: https://github.com/organization/sovereign-multi-agent-oversight
+
+theme:
+  name: material
+  palette:
+    - scheme: slate
+      primary: teal
+      accent: cyan
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+    - scheme: default
+      primary: teal
+      accent: cyan
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - tables
+  - attr_list
+  - toc:
+      permalink: true
+
+nav:
+  - Overview: index.md
+  - Architecture:
+      - System Overview: architecture/overview.md
+      - PRUTL Gateway: architecture/prutl.md
+      - KALKI Risk Engine: architecture/kalki.md
+      - PolicyIQ Compiler: architecture/policyiq.md
+      - Threat Model & Security: architecture/threat_model.md
+  - Deployment & Setup:
+      - Local & Container Setup: setup.md
+      - Production Deployment: deployment.md
