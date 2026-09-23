@@ -13,18 +13,18 @@ import os
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-sys.path.append(os.path.join(os.path.dirname(__file__), "..", "src"))
+# Ensure the project root is on sys.path so policyiq.src.* resolves
+_SCRIPT_ROOT = os.path.dirname(os.path.abspath(__file__))
+_PROJECT_ROOT = os.path.normpath(os.path.join(_SCRIPT_ROOT, "..", ".."))
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
+# Also add policyiq/src for any remaining bare-module fallbacks
+sys.path.append(os.path.join(_SCRIPT_ROOT, "..", "src"))
 
-try:
-    from policyiq.src.ingest.loader import load_document
-    from policyiq.src.extract.extractor import extract_rules_from_text
-    from policyiq.src.review import store, queue
-    from policyiq.src.compile.bundle_compiler import compile_bundle
-except ImportError:
-    from ingest.loader import load_document
-    from extract.extractor import extract_rules_from_text
-    from review import store, queue
-    from compile.bundle_compiler import compile_bundle
+from policyiq.src.ingest.loader import load_document
+from policyiq.src.extract.extractor import extract_rules_from_text
+from policyiq.src.review import store, queue
+from policyiq.src.compile.bundle_compiler import compile_bundle
 
 FIXTURE_PATH = os.path.join(
     os.path.dirname(__file__), "..", "tests", "fixtures", "eu_ai_act_article9.html"

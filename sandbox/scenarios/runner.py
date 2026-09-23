@@ -132,15 +132,15 @@ def main():
 
         nats.connect = fake_nats_connect
 
-        import identity.db
-        import identity.registry
-        import auth.jwt
-        import audit.log
-        import gateway.app
-        import gateway.opa
-        import gateway.opa_client
-        import gateway.events
-        from gateway.app import app
+        import identity.db  # type: ignore[import-untyped]
+        import identity.registry  # type: ignore[import-untyped]
+        import auth.jwt  # type: ignore[import-untyped]
+        import audit.log  # type: ignore[import-untyped]
+        import gateway.app  # type: ignore[import-untyped]
+        import gateway.opa  # type: ignore[import-untyped]
+        import gateway.opa_client  # type: ignore[import-untyped]
+        import gateway.events  # type: ignore[import-untyped]
+        from gateway.app import app  # type: ignore[import-untyped]
         from fastapi.testclient import TestClient
         from sandbox.tests.test_sandbox import UnifiedFakePostgres
 

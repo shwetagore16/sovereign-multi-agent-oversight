@@ -8,7 +8,11 @@ Not part of the automated test suite; run manually to eyeball output quality.
 import sys
 import os
 
-sys.path.append(os.path.join(os.path.dirname(__file__), "..", "src"))
+_SCRIPT_ROOT = os.path.dirname(os.path.abspath(__file__))
+_PROJECT_ROOT = os.path.normpath(os.path.join(_SCRIPT_ROOT, "..", ".."))
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
+sys.path.append(os.path.join(_SCRIPT_ROOT, "..", "src"))
 
 if sys.platform == "win32":
     try:
@@ -16,12 +20,8 @@ if sys.platform == "win32":
     except Exception:
         pass
 
-try:
-    from policyiq.src.ingest.loader import load_document
-    from policyiq.src.extract.heuristics import extract_candidate_clauses
-except ImportError:
-    from ingest.loader import load_document
-    from extract.heuristics import extract_candidate_clauses
+from policyiq.src.ingest.loader import load_document
+from policyiq.src.extract.heuristics import extract_candidate_clauses
 
 FIXTURES_DIR = os.path.join(
     os.path.dirname(__file__), "..", "tests", "fixtures"

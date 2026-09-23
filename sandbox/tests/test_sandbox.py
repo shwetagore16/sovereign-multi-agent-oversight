@@ -15,8 +15,8 @@ ROOT_DIR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT_DIR))
 sys.path.insert(0, str(ROOT_DIR / "prutl" / "src"))
 
-from identity import db as identity_db
-import audit.log as audit_log
+import identity.db as identity_db  # type: ignore[import-untyped]  # noqa: E402
+import audit.log as audit_log  # type: ignore[import-untyped]  # noqa: E402
 from prutl.src.gateway.app import app
 from prutl.src.ratelimit import limiter as rate_limiter
 from sandbox.agents import (
