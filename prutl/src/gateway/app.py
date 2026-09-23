@@ -104,6 +104,13 @@ async def lifespan(_app: FastAPI):
     Policy and rule syncs never raise — a failure only logs, leaving the gateway
     fail-closed.
     """
+    try:
+        from identity import db as identity_db
+        identity_db.init_schema()
+        logger.info("PostgreSQL database schema and roles initialized successfully.")
+    except Exception as exc:
+        logger.warning("Database schema initialization skipped or failed: %s", exc)
+
     rules_loop = asyncio.create_task(opa_client.sync_rules_loop())
     await events.connect()
     await opa_client.push_policy()

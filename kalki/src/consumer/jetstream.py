@@ -140,6 +140,11 @@ class JetStreamConsumer:
                     continue
 
             try:
+                try:
+                    await self._js.add_stream(name="PRUTL_DECISIONS", subjects=[self.subject])
+                except Exception as stream_err:
+                    logger.debug("Stream creation notice (may already exist): %s", stream_err)
+
                 logger.info(
                     "Subscribing to subject '%s' (durable: '%s') ...",
                     self.subject,

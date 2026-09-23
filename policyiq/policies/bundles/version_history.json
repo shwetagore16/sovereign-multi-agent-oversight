@@ -16,5 +16,14 @@
       "eu_ai_act_article9-001"
     ],
     "bundle_path": "C:\\Users\\Lenovo\\Desktop\\Kalki\\sovereign-multi-agent-oversight\\policyiq\\scripts\\..\\src\\compile\\..\\..\\policies\\bundles\\v2\\policy.rego"
+  },
+  {
+    "version": 3,
+    "created_at": "2026-09-23T07:30:07.145645+00:00",
+    "rule_count": 1,
+    "rule_ids": [
+      "eu_ai_act_article9-001"
+    ],
+    "bundle_path": "C:\\Users\\adiin\\OneDrive\\Desktop\\sovereign-multi-agent-oversight-main\\policyiq\\src\\compile\\..\\..\\policies\\bundles\\v3\\policy.rego"
   }
 ]

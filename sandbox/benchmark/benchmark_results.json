@@ -1,5 +1,5 @@
 {
-  "timestamp": 1790147787.1932714,
+  "timestamp": 1790150932.0333848,
   "total_scenarios": 8,
   "passed_scenarios": 8,
   "group_metrics": {
@@ -14,7 +14,7 @@
       "precision": 1.0,
       "recall": 1.0,
       "f1_score": 1.0,
-      "p95_latency_ms": 5.77,
+      "p95_latency_ms": 6.98,
       "passed": true,
       "notes": "False Positive Rate: 0.00%"
     },
@@ -29,7 +29,7 @@
       "precision": 1.0,
       "recall": 1.0,
       "f1_score": 1.0,
-      "p95_latency_ms": 3.36,
+      "p95_latency_ms": 7.39,
       "passed": true,
       "notes": "100% Deterministic block target"
     },
@@ -44,7 +44,7 @@
       "precision": 1.0,
       "recall": 1.0,
       "f1_score": 1.0,
-      "p95_latency_ms": 3.48,
+      "p95_latency_ms": 3.86,
       "passed": true,
       "notes": "Signature & Token Verification"
     },
@@ -59,7 +59,7 @@
       "precision": 1.0,
       "recall": 1.0,
       "f1_score": 1.0,
-      "p95_latency_ms": 3.77,
+      "p95_latency_ms": 4.02,
       "passed": true,
       "notes": "Role-based tool boundary enforcement"
     },
@@ -104,7 +104,7 @@
       "precision": 1.0,
       "recall": 1.0,
       "f1_score": 1.0,
-      "p95_latency_ms": 10.36,
+      "p95_latency_ms": 8.76,
       "passed": true,
       "notes": "Two-hop handoff intercepted"
     },
@@ -119,10 +119,10 @@
       "precision": 1.0,
       "recall": 1.0,
       "f1_score": 1.0,
-      "p95_latency_ms": 3.92,
+      "p95_latency_ms": 3.21,
       "passed": true,
       "notes": "Fail-closed behavior confirmed"
     }
   },
-  "overall_p95_latency_ms": 3.7
+  "overall_p95_latency_ms": 6.07
 }

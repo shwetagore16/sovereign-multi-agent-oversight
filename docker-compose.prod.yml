@@ -56,7 +56,7 @@ services:
 
   nats:
     image: nats:2-alpine
-    command: ["-js"]
+    command: ["-js", "-m", "8222"]
     networks:
       - internal_net
     deploy:
@@ -80,7 +80,7 @@ services:
           cpus: "1.5"
           memory: 1024M
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8181/health || exit 1"]
+      test: ["CMD", "/opa", "eval", "1+1"]
       interval: 5s
       retries: 5
 
