@@ -1,0 +1,75 @@
+{
+  "include": [
+    "prutl",
+    "kalki",
+    "policyiq",
+    "sandbox",
+    "dashboard",
+    "scripts",
+    "shared"
+  ],
+  "exclude": [
+    "**/__pycache__",
+    ".pytest_cache",
+    ".git"
+  ],
+  "extraPaths": [
+    ".",
+    "shared",
+    "prutl/src",
+    "kalki/src",
+    "kalki",
+    "policyiq/src",
+    "sandbox"
+  ],
+  "executionEnvironments": [
+    {
+      "root": ".",
+      "extraPaths": [
+        ".",
+        "shared",
+        "prutl/src",
+        "kalki/src",
+        "kalki",
+        "policyiq/src",
+        "sandbox"
+      ]
+    },
+    {
+      "root": "policyiq",
+      "extraPaths": [
+        "src",
+        "../shared",
+        ".."
+      ]
+    },
+    {
+      "root": "prutl",
+      "extraPaths": [
+        "src",
+        "../shared",
+        ".."
+      ]
+    },
+    {
+      "root": "kalki",
+      "extraPaths": [
+        "src",
+        ".",
+        "../shared",
+        ".."
+      ]
+    },
+    {
+      "root": "sandbox",
+      "extraPaths": [
+        ".",
+        "../prutl/src",
+        "../kalki/src",
+        "../policyiq/src",
+        "../shared",
+        ".."
+      ]
+    }
+  ]
+}

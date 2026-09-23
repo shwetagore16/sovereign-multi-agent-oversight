@@ -16,8 +16,12 @@ if sys.platform == "win32":
     except Exception:
         pass
 
-from ingest.loader import load_document
-from extract.heuristics import extract_candidate_clauses
+try:
+    from policyiq.src.ingest.loader import load_document
+    from policyiq.src.extract.heuristics import extract_candidate_clauses
+except ImportError:
+    from ingest.loader import load_document
+    from extract.heuristics import extract_candidate_clauses
 
 FIXTURES_DIR = os.path.join(
     os.path.dirname(__file__), "..", "tests", "fixtures"

@@ -15,10 +15,16 @@ if hasattr(sys.stdout, "reconfigure"):
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from ingest.loader import load_document
-from extract.extractor import extract_rules_from_text
-from review import store, queue
-from compile.bundle_compiler import compile_bundle
+try:
+    from policyiq.src.ingest.loader import load_document
+    from policyiq.src.extract.extractor import extract_rules_from_text
+    from policyiq.src.review import store, queue
+    from policyiq.src.compile.bundle_compiler import compile_bundle
+except ImportError:
+    from ingest.loader import load_document
+    from extract.extractor import extract_rules_from_text
+    from review import store, queue
+    from compile.bundle_compiler import compile_bundle
 
 FIXTURE_PATH = os.path.join(
     os.path.dirname(__file__), "..", "tests", "fixtures", "eu_ai_act_article9.html"
