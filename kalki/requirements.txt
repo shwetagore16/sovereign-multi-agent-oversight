@@ -1,4 +1,6 @@
 # --- KALKI: Runtime dependencies (FR-13 to FR-20, issues #20-#26) ---
+fastapi>=0.110.0                 # REST API, health probes, Prometheus metrics (port 8001)
+uvicorn[standard]>=0.28.0        # ASGI server for FastAPI
 pydantic>=2.10.0
 nats-py==2.15.0               # JetStream telemetry consumption (issue #20)
 httpx>=0.27.0                 # PRUTL Admin API client & Ollama narrator client

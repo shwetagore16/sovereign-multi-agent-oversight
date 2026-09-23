@@ -2,10 +2,11 @@
 PolicyIQ — FastAPI entrypoint.
 """
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends, Header, status
 from pydantic import BaseModel
 from typing import List, Optional
-
+from pathlib import Path
+import secrets
 import sys
 import os
 
@@ -19,6 +20,70 @@ from extract.extractor import extract_rules_from_text
 from review import store, queue
 from review.queue import ReviewError
 from compile.bundle_compiler import compile_bundle, list_versions, rollback_to_version, CompileError
+
+ALLOWED_EXTENSIONS = {".html", ".htm", ".md", ".txt", ".json"}
+DISALLOWED_PATTERNS = {".env", "id_rsa", "credentials", "secrets", "shadow", "passwd"}
+
+ADMIN_KEY_ENV = "POLICYIQ_ADMIN_API_KEY"
+ADMIN_KEY_HEADER = "X-Admin-Key"
+
+
+def _require_admin_key(
+    x_admin_key: Optional[str] = Header(default=None, alias=ADMIN_KEY_HEADER),
+) -> None:
+    expected = os.getenv(ADMIN_KEY_ENV, "")
+    if not expected:
+        return
+    if not x_admin_key or not secrets.compare_digest(x_admin_key.strip(), expected):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or missing X-Admin-Key.",
+            headers={"WWW-Authenticate": "ApiKey"},
+        )
+
+
+def _validate_document_path(file_path: str) -> Path:
+    raw_path = Path(file_path)
+    if ".." in raw_path.parts:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Directory traversal detected in file_path.",
+        )
+
+    try:
+        resolved = raw_path.resolve()
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid file path: {e}",
+        )
+
+    if not resolved.exists() or not resolved.is_file():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"File not found: {file_path}",
+        )
+
+    if resolved.suffix.lower() not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported or disallowed file extension '{resolved.suffix}'. Allowed: {sorted(ALLOWED_EXTENSIONS)}",
+        )
+
+    for part in resolved.parts:
+        if part.startswith(".") and part not in (".", ".."):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access to hidden or dot-files is prohibited.",
+            )
+        if any(bad in part.lower() for bad in DISALLOWED_PATTERNS):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Access to sensitive file pattern '{part}' is prohibited.",
+            )
+
+    return resolved
+
 
 app = FastAPI(
     title="PolicyIQ",
@@ -41,22 +106,21 @@ def health_check():
     return {"status": "ok", "service": "policyiq"}
 
 
-@app.post("/ingest", response_model=List[Rule])
+@app.post("/ingest", response_model=List[Rule], dependencies=[Depends(_require_admin_key)])
 def ingest_document(req: IngestRequest):
     """
     FR-1/FR-2/FR-3: Ingests a document, extracts candidate rules,
     stores them as DRAFT, then immediately submits each for review
     (DRAFT -> PENDING_REVIEW). Returns the newly created rules.
     """
-    if not os.path.exists(req.file_path):
-        raise HTTPException(status_code=404, detail=f"File not found: {req.file_path}")
+    safe_path = _validate_document_path(req.file_path)
 
     try:
-        text = load_document(req.file_path)
+        text = load_document(str(safe_path))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-    rules = extract_rules_from_text(text, source_document=req.file_path)
+    rules = extract_rules_from_text(text, source_document=str(safe_path))
     store.add_rules(rules)
 
     for rule in rules:
@@ -83,7 +147,7 @@ def get_pending_rules():
     return queue.list_pending()
 
 
-@app.post("/rules/{rule_id}/approve", response_model=Rule)
+@app.post("/rules/{rule_id}/approve", response_model=Rule, dependencies=[Depends(_require_admin_key)])
 def approve_rule(rule_id: str, req: ReviewDecisionRequest):
     """FR-7: human sign-off — PENDING_REVIEW -> ACTIVE."""
     try:
@@ -92,7 +156,7 @@ def approve_rule(rule_id: str, req: ReviewDecisionRequest):
         raise HTTPException(status_code=400, detail=str(e))
 
 
-@app.post("/rules/{rule_id}/reject", response_model=Rule)
+@app.post("/rules/{rule_id}/reject", response_model=Rule, dependencies=[Depends(_require_admin_key)])
 def reject_rule(rule_id: str, req: ReviewDecisionRequest):
     """FR-7: human sign-off — PENDING_REVIEW -> REJECTED."""
     try:
@@ -101,7 +165,7 @@ def reject_rule(rule_id: str, req: ReviewDecisionRequest):
         raise HTTPException(status_code=400, detail=str(e))
 
 
-@app.post("/compile")
+@app.post("/compile", dependencies=[Depends(_require_admin_key)])
 def compile_active_rules():
     """FR-4: Compiles all currently ACTIVE rules into a new Rego bundle version."""
     active_rules = store.list_rules(status=RuleStatus.ACTIVE)
@@ -122,7 +186,7 @@ class RollbackRequest(BaseModel):
     version: int
 
 
-@app.post("/bundles/rollback")
+@app.post("/bundles/rollback", dependencies=[Depends(_require_admin_key)])
 def rollback_bundle(req: RollbackRequest):
     """FR-6: Rolls back to a previous bundle version."""
     try:

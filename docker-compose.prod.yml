@@ -1,0 +1,147 @@
+version: "3.9"
+
+networks:
+  ingress_net:
+    driver: bridge
+  internal_net:
+    driver: bridge
+    internal: true
+
+secrets:
+  postgres_password:
+    file: ./secrets/postgres_password.txt
+  jwt_signing_key:
+    file: ./secrets/jwt_signing_key.pem
+  admin_api_key:
+    file: ./secrets/admin_api_key.txt
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    user: "70:70"
+    secrets: [postgres_password]
+    environment:
+      POSTGRES_USER: sovereign_app
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_DB: sovereign_oversight
+    volumes:
+      - postgres_prod_data:/var/lib/postgresql/data
+    networks:
+      - internal_net
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 4096M
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sovereign_app -d sovereign_oversight"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "512mb", "--maxmemory-policy", "allkeys-lru"]
+    networks:
+      - internal_net
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1024M
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 5
+
+  nats:
+    image: nats:2-alpine
+    command: ["-js"]
+    networks:
+      - internal_net
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1024M
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8222/varz || exit 1"]
+      interval: 5s
+      retries: 5
+
+  opa:
+    image: openpolicyagent/opa:latest
+    command: ["run", "--server", "--addr=:8181"]
+    networks:
+      - internal_net
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1024M
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8181/health || exit 1"]
+      interval: 5s
+      retries: 5
+
+  prutl:
+    build:
+      context: .
+      dockerfile: prutl/Dockerfile
+    user: "10001:10001"
+    secrets: [postgres_password, jwt_signing_key, admin_api_key]
+    environment:
+      - DATABASE_URL=postgresql://sovereign_app@postgres:5432/sovereign_oversight
+      - REDIS_URL=redis://redis:6379/0
+      - PRUTL_OPA_URL=http://opa:8181/v1/data/prutl/allow
+      - PRUTL_NATS_URL=nats://nats:4222
+    networks:
+      - ingress_net
+      - internal_net
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+      opa:
+        condition: service_healthy
+    deploy:
+      replicas: 3
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1536M
+
+  kalki:
+    build:
+      context: .
+      dockerfile: kalki/Dockerfile
+    user: "10001:10001"
+    environment:
+      - DATABASE_URL=postgresql://sovereign_app@postgres:5432/sovereign_oversight
+      - REDIS_URL=redis://redis:6379/0
+      - NATS_URL=nats://nats:4222
+      - PRUTL_NATS_URL=nats://nats:4222
+      - PRUTL_ADMIN_URL=http://prutl:8000
+    networks:
+      - internal_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2048M
+
+volumes:
+  postgres_prod_data:

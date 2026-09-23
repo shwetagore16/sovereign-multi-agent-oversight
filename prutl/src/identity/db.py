@@ -14,7 +14,9 @@ Driver: psycopg v3 (pip package psycopg[binary]).
 """
 
 import os
+import queue
 import re
+import threading
 from pathlib import Path
 
 import psycopg
@@ -81,15 +83,142 @@ def get_dsn(*, bootstrap: bool = False) -> str:
     return f"postgres://{app_user}:{app_password}@{host}:{port}/{db}"
 
 
-def connect() -> psycopg.Connection:
+class SimpleConnectionPool:
+    """Thread-safe connection pool for PostgreSQL connections."""
+
+    def __init__(self, min_size: int = 5, max_size: int = 50, timeout: float = 5.0):
+        self.min_size = min_size
+        self.max_size = max_size
+        self.timeout = timeout
+        self._pool: queue.Queue = queue.Queue(maxsize=max_size)
+        self._created = 0
+        self._lock = threading.Lock()
+        self._closed = False
+
+    def get_connection(self) -> psycopg.Connection:
+        if self._closed:
+            raise RuntimeError("Connection pool is closed.")
+
+        try:
+            conn = self._pool.get_nowait()
+            if not conn.closed:
+                return conn
+            with self._lock:
+                self._created = max(0, self._created - 1)
+        except queue.Empty:
+            pass
+
+        with self._lock:
+            if self._created < self.max_size:
+                self._created += 1
+                try:
+                    return psycopg.connect(get_dsn(bootstrap=False))
+                except Exception:
+                    self._created -= 1
+                    raise
+
+        try:
+            conn = self._pool.get(timeout=self.timeout)
+            if not conn.closed:
+                return conn
+            with self._lock:
+                self._created = max(0, self._created - 1)
+                self._created += 1
+            return psycopg.connect(get_dsn(bootstrap=False))
+        except queue.Empty:
+            raise TimeoutError("Database connection pool exhausted; timeout waiting for available connection.")
+
+    def release_connection(self, conn: psycopg.Connection) -> None:
+        if self._closed or conn.closed:
+            try:
+                conn.close()
+            except Exception:
+                pass
+            with self._lock:
+                self._created = max(0, self._created - 1)
+            return
+
+        try:
+            conn.rollback()
+            self._pool.put_nowait(conn)
+        except Exception:
+            try:
+                conn.close()
+            except Exception:
+                pass
+            with self._lock:
+                self._created = max(0, self._created - 1)
+
+    def close(self) -> None:
+        self._closed = True
+        while not self._pool.empty():
+            try:
+                conn = self._pool.get_nowait()
+                conn.close()
+            except Exception:
+                pass
+        with self._lock:
+            self._created = 0
+
+
+_global_pool: SimpleConnectionPool | None = None
+_pool_lock = threading.Lock()
+
+
+def get_pool() -> SimpleConnectionPool:
+    global _global_pool
+    if _global_pool is None:
+        with _pool_lock:
+            if _global_pool is None:
+                min_s = int(os.getenv("PRUTL_DB_POOL_MIN", "5"))
+                max_s = int(os.getenv("PRUTL_DB_POOL_MAX", "50"))
+                _global_pool = SimpleConnectionPool(min_size=min_s, max_size=max_s)
+    return _global_pool
+
+
+def close_pool() -> None:
+    global _global_pool
+    with _pool_lock:
+        if _global_pool is not None:
+            _global_pool.close()
+            _global_pool = None
+
+
+class PooledConnectionWrapper:
+    """Wraps psycopg.Connection so that conn.close() returns it to the pool instead of closing TCP socket."""
+
+    def __init__(self, raw_conn: psycopg.Connection, pool: SimpleConnectionPool):
+        self._raw_conn = raw_conn
+        self._pool = pool
+        self._returned = False
+
+    def close(self):
+        if not self._returned:
+            self._returned = True
+            self._pool.release_connection(self._raw_conn)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        self.close()
+
+    def __getattr__(self, name):
+        return getattr(self._raw_conn, name)
+
+
+def connect(*, direct: bool = False) -> psycopg.Connection:
     """
     Runtime connection — always uses the prutl_app role
-    (PRUTL_APP_USER/PRUTL_APP_PASSWORD). If those are not configured,
-    raises a clear configuration error instead of silently connecting as the
-    superuser.
-    The caller is responsible for closing the connection.
+    (PRUTL_APP_USER/PRUTL_APP_PASSWORD). Uses the connection pool
+    to avoid TCP socket churn unless direct=True or pool is disabled.
     """
-    return psycopg.connect(get_dsn(bootstrap=False))
+    if direct or os.getenv("PRUTL_DB_DISABLE_POOL", "0") == "1":
+        return psycopg.connect(get_dsn(bootstrap=False))
+
+    pool = get_pool()
+    raw = pool.get_connection()
+    return PooledConnectionWrapper(raw, pool)
 
 
 def bootstrap_connect() -> psycopg.Connection:

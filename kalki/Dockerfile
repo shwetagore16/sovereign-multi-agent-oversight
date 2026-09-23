@@ -5,7 +5,7 @@ WORKDIR /app
 # Prevent python from writing pyc files and buffer stdout/stderr
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PYTHONPATH=/app:/app/shared
+    PYTHONPATH=/app:/app/kalki:/app/kalki/src:/app/shared
 
 # Install system dependencies if required
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -20,6 +20,8 @@ RUN pip install --no-cache-dir -r /app/requirements.txt
 COPY shared /app/shared
 COPY kalki /app/kalki
 
-WORKDIR /app/kalki
+EXPOSE 8001
 
-CMD ["python", "-m", "src.service"]
+HEALTHCHECK --interval=5s --timeout=5s --retries=5 CMD curl -f http://localhost:8001/health || exit 1
+
+CMD ["uvicorn", "kalki.src.service:app", "--host", "0.0.0.0", "--port", "8001"]

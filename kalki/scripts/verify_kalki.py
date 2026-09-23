@@ -12,9 +12,20 @@ and automated PRUTL mitigation responses across 4 realistic multi-agent scenario
 
 import asyncio
 from datetime import datetime, timedelta, timezone
+import os
+from pathlib import Path
 import sys
 from unittest.mock import AsyncMock
 from uuid import uuid4
+
+# Ensure repo root and kalki directories are in sys.path
+_script_dir = Path(__file__).resolve().parent
+_kalki_dir = _script_dir.parent
+_repo_root = _kalki_dir.parent
+
+for p in [str(_repo_root), str(_kalki_dir), str(_repo_root / "shared")]:
+    if p not in sys.path:
+        sys.path.insert(0, p)
 
 from shared.schemas.event import ActionEvent, Decision
 from src.consumer.pipeline import TelemetryPipeline

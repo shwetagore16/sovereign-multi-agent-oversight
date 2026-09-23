@@ -14,6 +14,7 @@ happens to a request whose token is denied (the gateway answers 'throttled').
 
 import logging
 import os
+import threading
 import time
 
 from identity import db
@@ -25,6 +26,10 @@ DEFAULT_RATE_LIMIT = 60
 
 _OVERRIDES_TABLE = "agent_rate_limits"
 _OVERRIDES_COLUMNS = "agent_id, requests_per_minute, updated_at"
+
+_OVERRIDE_CACHE_TTL = 30.0
+_override_cache: dict[str, tuple[int | None, float]] = {}
+_cache_lock = threading.Lock()
 
 
 def get_default_limit() -> int:
@@ -49,27 +54,37 @@ def get_default_limit() -> int:
 def get_override(agent_id) -> int | None:
     """
     Per-agent override from agent_rate_limits, or None if the agent has none.
-
-    Best-effort: a failed lookup degrades to "no override" (default limit),
-    never to a hard error — the limiter is a valve, not an authorization gate.
+    Caches lookups in memory for 30 seconds to prevent database connection churn.
     """
+    key = str(agent_id)
+    now = time.monotonic()
+    with _cache_lock:
+        if key in _override_cache:
+            cached_val, cached_time = _override_cache[key]
+            if now - cached_time < _OVERRIDE_CACHE_TTL:
+                return cached_val
+
     try:
         conn = db.connect()
         try:
             row = conn.execute(
                 f"SELECT requests_per_minute FROM {_OVERRIDES_TABLE} WHERE agent_id = %s",
-                (str(agent_id),),
+                (key,),
             ).fetchone()
         finally:
             conn.close()
-        return row[0] if row else None
+        val = row[0] if row else None
+        with _cache_lock:
+            _override_cache[key] = (val, now)
+        return val
     except Exception as exc:  # noqa: BLE001
         logger.warning("rate-limit override lookup failed for %s: %s", agent_id, exc)
         return None
 
 
 def set_override(agent_id, requests_per_minute: int) -> None:
-    """Persist (upsert) a per-agent rate-limit override. Raises on DB failure."""
+    """Persist (upsert) a per-agent rate-limit override and updates cache."""
+    key = str(agent_id)
     conn = db.connect()
     try:
         conn.execute(
@@ -78,31 +93,39 @@ def set_override(agent_id, requests_per_minute: int) -> None:
             f"ON CONFLICT (agent_id) DO UPDATE SET "
             f"requests_per_minute = EXCLUDED.requests_per_minute, "
             f"updated_at = now()",
-            (str(agent_id), requests_per_minute),
+            (key, requests_per_minute),
         )
         conn.commit()
+        with _cache_lock:
+            _override_cache[key] = (requests_per_minute, time.monotonic())
     finally:
         conn.close()
 
 
 class RateLimiter:
     """
-    In-process token bucket keyed by agent_id. Safety: the gateway runs a single
-    asyncio event loop and allow() is fully synchronous (no await inside), so a
-    plain dict is race-free here. Tests can build a fresh instance or reset().
+    Thread-safe token bucket keyed by agent_id.
     """
 
     def __init__(self, default_limit: int | None = None):
         self.default_limit = default_limit if default_limit is not None else get_default_limit()
         self._buckets: dict[str, list] = {}
+        self._lock = threading.Lock()
 
     def reset(self) -> None:
-        """Clear every bucket (test isolation / manual reset)."""
-        self._buckets.clear()
+        """Clear every bucket and cache (test isolation / manual reset)."""
+        with self._lock:
+            self._buckets.clear()
+        with _cache_lock:
+            _override_cache.clear()
 
     def reset_agent(self, agent_id) -> None:
         """Drop one agent's bucket (e.g. right after an admin throttle change)."""
-        self._buckets.pop(str(agent_id), None)
+        key = str(agent_id)
+        with self._lock:
+            self._buckets.pop(key, None)
+        with _cache_lock:
+            _override_cache.pop(key, None)
 
     def limit_for(self, agent_id) -> int:
         """Effective limit: admin override if present, else the configured default."""
@@ -116,15 +139,16 @@ class RateLimiter:
         limit = max(1, self.limit_for(agent_id))
         now = time.monotonic()
         key = str(agent_id)
-        tokens, last = self._buckets.get(key, (float(limit), now))
-        elapsed = now - last
-        if elapsed > 0:
-            tokens = min(float(limit), tokens + elapsed * (limit / 60.0))
-        if tokens >= 1.0:
-            self._buckets[key] = (tokens - 1.0, now)
-            return True
-        self._buckets[key] = (tokens, now)
-        return False
+        with self._lock:
+            tokens, last = self._buckets.get(key, (float(limit), now))
+            elapsed = now - last
+            if elapsed > 0:
+                tokens = min(float(limit), tokens + elapsed * (limit / 60.0))
+            if tokens >= 1.0:
+                self._buckets[key] = (tokens - 1.0, now)
+                return True
+            self._buckets[key] = (tokens, now)
+            return False
 
 
 limiter = RateLimiter()

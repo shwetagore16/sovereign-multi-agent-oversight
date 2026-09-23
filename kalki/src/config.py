@@ -52,16 +52,78 @@ class RiskTierThresholds(BaseModel):
     critical_max: float = 100.0
 
 
+def resolve_nats_url() -> str:
+    """
+    Resolves the NATS broker URL with precedence:
+    1. Explicit NATS_URL or PRUTL_NATS_URL or NATS_SERVER environment variable.
+    2. In containerized environments (Docker/Compose), default to 'nats://nats:4222'.
+    3. In local host environments, default to 'nats://localhost:4222'.
+    """
+    for var in ("NATS_URL", "PRUTL_NATS_URL", "NATS_SERVER"):
+        val = os.getenv(var)
+        if val and val.strip():
+            return val.strip()
+
+    is_container = (
+        os.path.exists("/.dockerenv")
+        or os.getenv("DOCKER_CONTAINER") == "true"
+        or os.getenv("CONTAINER") == "true"
+        or os.path.exists("/run/.containerenv")
+    )
+    if is_container:
+        return "nats://nats:4222"
+
+    return "nats://localhost:4222"
+
+
+def resolve_prutl_admin_url() -> str:
+    """Resolves PRUTL Admin API URL for automated remediation."""
+    val = os.getenv("PRUTL_ADMIN_URL")
+    if val and val.strip():
+        return val.strip()
+
+    is_container = (
+        os.path.exists("/.dockerenv")
+        or os.getenv("DOCKER_CONTAINER") == "true"
+        or os.getenv("CONTAINER") == "true"
+    )
+    if is_container:
+        return "http://prutl:8000"
+
+    return "http://localhost:8000"
+
+
+def resolve_database_url() -> str:
+    """Resolves PostgreSQL database URL."""
+    val = os.getenv("DATABASE_URL")
+    if val and val.strip():
+        return val.strip()
+
+    is_container = (
+        os.path.exists("/.dockerenv")
+        or os.getenv("DOCKER_CONTAINER") == "true"
+        or os.getenv("CONTAINER") == "true"
+    )
+    if is_container:
+        return "postgresql://sovereign:changeme@postgres:5432/oversight"
+
+    return "postgresql://sovereign:changeme@localhost:5432/oversight"
+
+
 class KalkiConfig(BaseModel):
     """Full KALKI configuration."""
     # NATS JetStream Telemetry
-    nats_url: str = Field(default_factory=lambda: os.getenv("PRUTL_NATS_URL", "nats://localhost:4222"))
+    nats_url: str = Field(default_factory=resolve_nats_url)
     nats_subject: str = Field(default="prutl.decisions")
     nats_stream: str = Field(default="PRUTL_EVENTS")
     nats_durable: str = Field(default="kalki-consumer")
 
+    # API Server Settings (Port 8001 as mapped in docker-compose)
+    api_host: str = Field(default_factory=lambda: os.getenv("KALKI_HOST", "0.0.0.0"))
+    api_port: int = Field(default_factory=lambda: int(os.getenv("KALKI_PORT", "8001")))
+
     # PRUTL Admin API (for automated mitigation responses)
-    prutl_admin_url: str = Field(default_factory=lambda: os.getenv("PRUTL_ADMIN_URL", "http://localhost:8000"))
+    prutl_admin_url: str = Field(default_factory=resolve_prutl_admin_url)
     prutl_admin_key: str = Field(default_factory=lambda: os.getenv("PRUTL_ADMIN_KEY", "test-admin-secret-key"))
 
     # Ollama LLM Narration (optional)
@@ -70,12 +132,7 @@ class KalkiConfig(BaseModel):
     enable_llm_explanation: bool = Field(default_factory=lambda: os.getenv("KALKI_ENABLE_LLM", "false").lower() == "true")
 
     # Postgres Persistence
-    database_url: str = Field(
-        default_factory=lambda: os.getenv(
-            "DATABASE_URL",
-            "postgresql://sovereign:changeme@localhost:5432/oversight",
-        )
-    )
+    database_url: str = Field(default_factory=resolve_database_url)
 
     # Weights & Thresholds
     weights: DetectorWeights = Field(default_factory=DetectorWeights)

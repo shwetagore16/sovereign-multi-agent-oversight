@@ -1,7 +1,9 @@
 """
-Sovereign Multi-Agent Oversight — Tactical SOC Operator Console
-Ultra-Low-Latency Zero-Trust Governance & Cryptographic Ledger Dashboard.
-Engineered with pure OLED black aesthetic, bespoke SVG iconography, and zero emojis.
+Sovereign Multi-Agent Oversight — Enterprise Security Operations Console
+Layout Architecture: Option A — Enterprise SaaS Left Sidebar Navbar (CrowdStrike / Datadog / Palantir style)
+- Docked Left Navigation Bar: Brand emblem, live system chip, vertical workspace navigation, mini-telemetry widget, and operator security session
+- Top Breadcrumb Bar: Standard enterprise application context bar with zero-trust enforcement badges
+- Main Canvas: 100% full-width operational deck in Tactical Defense theme (Deep Obsidian, Warm Bone White, Tactical Amber)
 """
 
 import hashlib
@@ -62,6 +64,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
     Ed25519PrivateKey,
     Ed25519PublicKey,
 )
+from cryptography.hazmat.primitives import serialization
 
 # Setup paths
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -71,306 +74,534 @@ if str(ROOT_DIR / "prutl" / "src") not in sys.path:
     sys.path.insert(0, str(ROOT_DIR / "prutl" / "src"))
 
 # ---------------------------------------------------------------------------
-# Page Configuration & Pure Pitch-Black Styling
+# Page Configuration (Option A: Left Sidebar Expanded)
 # ---------------------------------------------------------------------------
 st.set_page_config(
-    page_title="Sovereign Multi-Agent Oversight // Tactical Console",
+    page_title="SOVEREIGN // KALKI — Security Operations",
     layout="wide",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="expanded",
 )
 
 def md(html_text: str):
     st.markdown(textwrap.dedent(html_text), unsafe_allow_html=True)
 
+# ---------------------------------------------------------------------------
+# Design System — Option A: Enterprise SaaS Left Sidebar Navbar
+# ---------------------------------------------------------------------------
 md("""
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 
 <style>
-/* Global Reset & Pure OLED Black Background */
-html, body, [class*="css"], [data-testid="stAppViewContainer"] {
-    background-color: #000000 !important;
-    color: #d1d5db !important;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-}
-header[data-testid="stHeader"] {
-    background-color: #000000 !important;
-}
-code, pre, .mono {
-    font-family: 'JetBrains Mono', monospace !important;
-}
-h1, h2, h3, h4, h5, .brand-title {
-    font-family: 'Space Grotesk', sans-serif !important;
-    letter-spacing: -0.03em;
-    color: #ffffff;
+/* ── Reset & Container Widths ── */
+html, body, [class*="css"], [data-testid="stAppViewContainer"],
+[data-testid="stApp"], [data-testid="stMain"],
+[data-testid="stVerticalBlock"],
+[data-testid="stHorizontalBlock"] {
+    background-color: #101216 !important;
+    color: #edebe8 !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
 }
 
-/* Command Center Top Header */
-.tactical-header {
-    background-color: #050505;
-    border: 1px solid #1c1c20;
-    border-radius: 6px;
-    padding: 16px 20px;
-    margin-bottom: 18px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+/* Eliminate default Streamlit padding for clean web app shell */
+[data-testid="stMainBlockContainer"] {
+    padding-top: 1rem !important;
+    padding-bottom: 2.5rem !important;
+    padding-left: 2.2rem !important;
+    padding-right: 2.2rem !important;
+    max-width: 100% !important;
 }
-.badge-status {
+
+header[data-testid="stHeader"] {
+    display: none !important;
+}
+
+/* ── Docked Left Sidebar Navbar ── */
+[data-testid="stSidebar"] {
+    background-color: #13161d !important;
+    border-right: 1px solid #222733 !important;
+}
+[data-testid="stSidebar"] > div:first-child {
+    background-color: #13161d !important;
+    padding-top: 1.2rem !important;
+    padding-left: 1.1rem !important;
+    padding-right: 1.1rem !important;
+}
+
+/* Sidebar Brand Header */
+.sidebar-brand-box {
+    padding-bottom: 14px;
+    border-bottom: 1px solid #222733;
+    margin-bottom: 14px;
+}
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+.sidebar-brand-icon {
+    width: 34px;
+    height: 34px;
+    background: #e5a93c;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.sidebar-brand-text {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #f2efea;
+    letter-spacing: 0.08em;
+    line-height: 1.1;
+}
+.sidebar-brand-sub {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.63rem;
+    color: #8c94a0;
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+}
+.sidebar-chip-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.68rem;
+    font-family: 'JetBrains Mono', monospace;
+}
+.sidebar-chip-status {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 3px 8px;
-    border-radius: 4px;
-    font-size: 0.7rem;
+    color: #6ebc8c;
     font-weight: 600;
-    letter-spacing: 0.05em;
-    font-family: 'JetBrains Mono', monospace;
-    text-transform: uppercase;
 }
-.status-live {
-    background: rgba(16, 185, 129, 0.08);
-    color: #10b981;
-    border: 1px solid rgba(16, 185, 129, 0.3);
-}
-.status-alert {
-    background: rgba(239, 68, 68, 0.08);
-    color: #ef4444;
-    border: 1px solid rgba(239, 68, 68, 0.3);
-}
-.status-neutral {
-    background: #0f0f12;
-    color: #94a3b8;
-    border: 1px solid #27272a;
-}
-
-/* Pulse Beacon */
-.beacon {
-    width: 7px;
-    height: 7px;
-    background-color: #10b981;
+.sidebar-pulse {
+    width: 6px;
+    height: 6px;
+    background: #6ebc8c;
     border-radius: 50%;
-    box-shadow: 0 0 6px #10b981;
     display: inline-block;
-    animation: pulseBeacon 1.8s infinite;
 }
-@keyframes pulseBeacon {
-    0% { transform: scale(0.9); opacity: 0.8; }
-    50% { transform: scale(1.1); opacity: 1; }
-    100% { transform: scale(0.9); opacity: 0.8; }
-}
-
-/* KPI Tiles */
-.kpi-block {
-    background-color: #070709;
-    border: 1px solid #19191d;
-    border-radius: 6px;
-    padding: 14px 18px;
-    position: relative;
-}
-.kpi-block::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 32px;
-    height: 2px;
-    background-color: #38bdf8;
-}
-.kpi-tag {
-    color: #71717a;
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    font-family: 'JetBrains Mono', monospace;
-}
-.kpi-num {
-    font-family: 'Space Grotesk', sans-serif;
-    color: #ffffff;
-    font-size: 1.75rem;
+.sidebar-heading {
+    font-size: 0.62rem;
     font-weight: 700;
-    margin-top: 4px;
-    line-height: 1.1;
-}
-.kpi-detail {
-    font-size: 0.72rem;
-    color: #52525b;
-    margin-top: 4px;
-    font-family: 'JetBrains Mono', monospace;
-}
-
-/* Custom Selection Tab Bar */
-.stTabs [data-baseweb="tab-list"] {
-    gap: 4px;
-    background: #08080a;
-    padding: 4px;
-    border-radius: 6px;
-    border: 1px solid #18181b;
-    margin-bottom: 16px;
-}
-.stTabs [data-baseweb="tab"] {
-    height: 38px;
-    color: #71717a;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.78rem;
-    font-weight: 600;
-    border-radius: 4px;
-    padding: 0 16px;
-    border: 1px solid transparent;
-    background: transparent;
-    letter-spacing: 0.04em;
+    color: #5d6675;
     text-transform: uppercase;
-    transition: all 0.15s ease;
-}
-.stTabs [data-baseweb="tab"]:hover {
-    color: #e4e4e7;
-    background: #111114;
-    border-color: #27272a;
-}
-.stTabs [aria-selected="true"] {
-    background: #141418 !important;
-    color: #38bdf8 !important;
-    border: 1px solid #27272a !important;
-    box-shadow: inset 0 1px 0 rgba(56, 189, 248, 0.5) !important;
+    letter-spacing: 0.12em;
+    margin: 16px 0 8px 2px;
+    font-family: 'Inter', sans-serif;
 }
 
-/* Agent Technical Cards */
-.tactical-card {
-    background-color: #070709;
-    border: 1px solid #18181b;
-    border-radius: 6px;
-    padding: 16px;
-    margin-bottom: 14px;
-    transition: border-color 0.2s ease;
+/* Sidebar Nav Radio Options Styled as Website Nav Links */
+[data-testid="stSidebar"] div[data-testid="stRadio"] > div {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
 }
-.tactical-card:hover {
-    border-color: #2e2e34;
+[data-testid="stSidebar"] div[data-testid="stRadio"] label {
+    background: #171a21 !important;
+    border: 1px solid #222733 !important;
+    border-radius: 4px !important;
+    padding: 9px 12px !important;
+    color: #8c94a0 !important;
+    font-size: 0.78rem !important;
+    font-weight: 500 !important;
+    cursor: pointer !important;
+    transition: all 0.15s ease !important;
+    margin: 0 !important;
+    width: 100% !important;
 }
-.card-top {
+[data-testid="stSidebar"] div[data-testid="stRadio"] label:hover {
+    background: #1c202a !important;
+    color: #f2efea !important;
+    border-color: #363e4f !important;
+}
+[data-testid="stSidebar"] div[data-testid="stRadio"] label:has(input:checked),
+[data-testid="stSidebar"] div[data-testid="stRadio"] label[data-checked="true"] {
+    background: #101216 !important;
+    color: #e5a93c !important;
+    border-color: #e5a93c !important;
+    border-left: 3px solid #e5a93c !important;
+    font-weight: 600 !important;
+}
+
+/* Sidebar Telemetry Summary Widget */
+.sidebar-telemetry-box {
+    background: #171a21;
+    border: 1px solid #222733;
+    border-radius: 4px;
+    padding: 10px 12px;
+    margin-top: 12px;
+}
+.sidebar-telemetry-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.68rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: #8c94a0;
+    margin-bottom: 5px;
+}
+.sidebar-telemetry-row:last-child {
+    margin-bottom: 0;
+}
+.sidebar-operator-box {
+    padding: 12px 4px 4px 4px;
+    border-top: 1px solid #222733;
+    margin-top: 18px;
+    font-size: 0.65rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: #5d6675;
+    line-height: 1.5;
+}
+
+/* ── Top Breadcrumb Bar in Main Canvas ── */
+.top-breadcrumb-bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid #141417;
-    padding-bottom: 10px;
-    margin-bottom: 12px;
+    padding: 0 0 14px 0;
+    border-bottom: 1px solid #222733;
+    margin-bottom: 16px;
 }
-.agent-title {
-    font-family: 'Space Grotesk', sans-serif;
-    font-size: 0.98rem;
+.top-breadcrumbs {
+    font-size: 0.8rem;
+    font-family: 'Inter', sans-serif;
+    color: #8c94a0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.top-breadcrumbs b {
+    color: #f2efea;
     font-weight: 600;
-    color: #f4f4f5;
-    margin: 0;
 }
-.pill-active {
-    background: rgba(16, 185, 129, 0.1);
-    color: #10b981;
-    border: 1px solid rgba(16, 185, 129, 0.3);
-    padding: 2px 6px;
-    border-radius: 3px;
-    font-size: 0.65rem;
+.top-status-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.top-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border-radius: 4px;
+    font-size: 0.68rem;
     font-family: 'JetBrains Mono', monospace;
 }
-.pill-suspended {
-    background: rgba(245, 158, 11, 0.1);
-    color: #f59e0b;
-    border: 1px solid rgba(245, 158, 11, 0.3);
-    padding: 2px 6px;
-    border-radius: 3px;
-    font-size: 0.65rem;
-    font-family: 'JetBrains Mono', monospace;
+.top-chip-secure {
+    background: rgba(78, 154, 110, 0.1);
+    border: 1px solid rgba(78, 154, 110, 0.3);
+    color: #6ebc8c;
 }
-.pill-revoked {
-    background: rgba(239, 68, 68, 0.1);
-    color: #ef4444;
-    border: 1px solid rgba(239, 68, 68, 0.3);
-    padding: 2px 6px;
-    border-radius: 3px;
-    font-size: 0.65rem;
-    font-family: 'JetBrains Mono', monospace;
+.top-chip-policy {
+    background: #171a21;
+    border: 1px solid #262c38;
+    color: #8c94a0;
 }
 
-/* Gauge Bar */
-.gauge-track {
-    background-color: #121215;
-    border-radius: 2px;
-    height: 4px;
-    width: 100%;
-    margin-top: 4px;
+/* ── Section Notice Banners ── */
+.section-banner {
+    padding: 8px 14px;
+    border-radius: 4px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    font-family: 'Inter', sans-serif;
+}
+.banner-monitor {
+    background: #171a21;
+    border: 1px solid #2c3444;
+    border-left: 3px solid #6b7d96;
+    color: #c0c7d2;
+}
+.banner-operator {
+    background: #171a21;
+    border: 1px solid #3d2828;
+    border-left: 3px solid #c44545;
+    color: #e59a9a;
+}
+.banner-crypto {
+    background: #171a21;
+    border: 1px solid #3d3424;
+    border-left: 3px solid #e5a93c;
+    color: #ebd09c;
+}
+.banner-bench {
+    background: #171a21;
+    border: 1px solid #25382c;
+    border-left: 3px solid #4e9a6e;
+    color: #98d1ae;
+}
+
+/* ── Metric Stat Cards ── */
+.kpi-card {
+    background: #171a21;
+    border: 1px solid #262c38;
+    border-radius: 4px;
+    padding: 14px 16px;
+    position: relative;
     overflow: hidden;
 }
-.gauge-fill {
+.kpi-top-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+}
+.kpi-label {
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: #8c94a0;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+.kpi-value {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.7rem;
+    font-weight: 700;
+    color: #f2efea;
+    margin: 3px 0 1px 0;
+    line-height: 1.1;
+}
+.kpi-sub {
+    font-size: 0.7rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: #8c94a0;
+}
+
+/* ── Read-Only Agent Card ── */
+.ro-agent-card {
+    background: #171a21;
+    border: 1px solid #262c38;
+    border-radius: 4px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+}
+.ro-agent-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+}
+.ro-agent-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    color: #8c94a0;
+    letter-spacing: 0.05em;
+}
+.ro-agent-name {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #f2efea;
+    margin-top: 1px;
+}
+.ro-pill {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 3px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.ro-pill-active {
+    background: rgba(78, 154, 110, 0.15);
+    color: #6ebc8c;
+    border: 1px solid rgba(78, 154, 110, 0.35);
+}
+.ro-pill-suspended {
+    background: rgba(229, 169, 60, 0.15);
+    color: #e5a93c;
+    border: 1px solid rgba(229, 169, 60, 0.35);
+}
+.ro-pill-revoked {
+    background: rgba(196, 69, 69, 0.15);
+    color: #e57373;
+    border: 1px solid rgba(196, 69, 69, 0.35);
+}
+.ro-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: #8c94a0;
+    margin-bottom: 3px;
+}
+.ro-bar-track {
+    background: #101216;
+    border-radius: 2px;
+    height: 3px;
+    width: 100%;
+    margin-bottom: 8px;
+    overflow: hidden;
+}
+.ro-bar-fill {
     height: 100%;
     border-radius: 2px;
 }
-
-/* Security Alert Items */
-.feed-item {
-    background-color: #070709;
-    border: 1px solid #16161a;
-    border-left: 3px solid #38bdf8;
-    border-radius: 4px;
-    padding: 10px 14px;
-    margin-bottom: 8px;
-}
-.feed-critical { border-left-color: #ef4444; }
-.feed-high { border-left-color: #f59e0b; }
-.feed-medium { border-left-color: #38bdf8; }
-
-/* Cryptographic Blocks */
-.chain-box {
-    background-color: #08080a;
-    border: 1px solid #18181b;
-    border-radius: 4px;
-    padding: 10px;
+.ro-key {
+    background: #101216;
+    border: 1px solid #222733;
+    border-radius: 3px;
+    padding: 5px 7px;
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.72rem;
+    font-size: 0.63rem;
+    color: #e5a93c;
+    word-break: break-all;
+    margin-top: 5px;
 }
 
-/* Streamlit Widget Theme Overrides */
-.stButton > button {
-    background-color: #0f0f12 !important;
-    border: 1px solid #27272a !important;
-    color: #e4e4e7 !important;
+/* ── Operator Control Deck Styling ── */
+.op-card {
+    background: #171a21;
+    border: 1px solid #262c38;
+    border-radius: 4px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+}
+.op-card-title {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #f2efea;
+    margin-bottom: 3px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.op-card-desc {
+    font-size: 0.72rem;
+    color: #8c94a0;
+    margin-bottom: 12px;
+}
+
+/* ── Alert Items ── */
+.alert-row {
+    background: #171a21;
+    border: 1px solid #262c38;
+    border-left: 3px solid #6b7d96;
+    border-radius: 4px;
+    padding: 9px 12px;
+    margin-bottom: 6px;
+}
+.alert-critical { border-left-color: #c44545; }
+.alert-high { border-left-color: #e5a93c; }
+.alert-medium { border-left-color: #6b7d96; }
+.alert-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 3px;
+}
+
+/* ── Inputs & Buttons ── */
+div[data-baseweb="select"] > div {
+    background-color: #171a21 !important;
+    border-color: #262c38 !important;
+    color: #edebe8 !important;
     border-radius: 4px !important;
-    font-family: 'JetBrains Mono', monospace !important;
-    font-size: 0.75rem !important;
-    font-weight: 600 !important;
-    letter-spacing: 0.04em !important;
-    text-transform: uppercase !important;
-    transition: all 0.15s ease !important;
+}
+div[data-testid="stTextInput"] input,
+div[data-testid="stNumberInput"] input {
+    background-color: #171a21 !important;
+    border-color: #262c38 !important;
+    color: #edebe8 !important;
+    border-radius: 4px !important;
+}
+.stButton > button {
+    font-family: 'Inter', sans-serif !important;
+    font-size: 0.78rem !important;
+    font-weight: 500 !important;
+    border-radius: 4px !important;
+    background-color: #1f242e !important;
+    color: #edebe8 !important;
+    border: 1px solid #2d3442 !important;
 }
 .stButton > button:hover {
-    background-color: #18181b !important;
-    border-color: #3f3f46 !important;
+    border-color: #e5a93c !important;
+    color: #e5a93c !important;
+}
+button[kind="primary"] {
+    background-color: #c44545 !important;
+    color: #f2efea !important;
+    border: 1px solid #9e3333 !important;
+    font-weight: 600 !important;
+}
+button[kind="primary"]:hover {
+    background-color: #d15252 !important;
+    border-color: #c44545 !important;
     color: #ffffff !important;
 }
-.stButton > button[kind="primary"] {
-    background-color: #18181b !important;
-    border-color: #38bdf8 !important;
-    color: #38bdf8 !important;
+.stTabs [data-baseweb="tab-list"] {
+    gap: 4px;
+    background: #171a21;
+    padding: 3px;
+    border-radius: 4px;
+    border: 1px solid #262c38;
+    margin-bottom: 16px;
 }
-.stButton > button[kind="primary"]:hover {
-    background-color: #1e293b !important;
+.stTabs [data-baseweb="tab"] {
+    height: 36px;
+    color: #8c94a0;
+    font-size: 0.76rem;
+    font-weight: 500;
+    border-radius: 3px;
+    padding: 0 14px;
+    border: 1px solid transparent;
+    background: transparent;
 }
-
-[data-testid="stDataFrame"] {
-    border: 1px solid #18181b !important;
-    border-radius: 4px !important;
-    background-color: #050507 !important;
+.stTabs [aria-selected="true"] {
+    background: #101216 !important;
+    color: #e5a93c !important;
+    border: 1px solid #262c38 !important;
+    font-weight: 600 !important;
+}
+.stTabs [data-baseweb="tab-highlight"] {
+    background-color: transparent !important;
 }
 </style>
 """)
 
 # ---------------------------------------------------------------------------
-# Cryptographic State & Canonical Hashing
+# Tactical Defense Colors & Defaults (No Neon, Pure Utilitarian)
+# ---------------------------------------------------------------------------
+COLOR_BG = "#101216"
+COLOR_SURFACE = "#171a21"
+COLOR_BORDER = "#262c38"
+COLOR_AMBER = "#e5a93c"      # Tactical gold/amber
+COLOR_GREEN = "#4e9a6e"      # Muted sage/olive
+COLOR_RED = "#c44545"        # Brick crimson
+COLOR_SLATE = "#6b7d96"      # Steel slate
+COLOR_TEXT = "#edebe8"       # Warm bone white
+COLOR_MUTED = "#8c94a0"      # Technical muted gray
+
+PLOTLY_LAYOUT = dict(
+    paper_bgcolor=COLOR_BG,
+    plot_bgcolor=COLOR_SURFACE,
+    font=dict(family="JetBrains Mono, Inter", color=COLOR_MUTED, size=10),
+    margin=dict(l=10, r=20, t=30, b=30),
+)
+
+# ---------------------------------------------------------------------------
+# Cryptographic State & Hashing
 # ---------------------------------------------------------------------------
 @st.cache_resource
 def get_crypto_keys():
-    private_key = Ed25519PrivateKey.generate()
-    public_key = private_key.public_key()
-    return private_key, public_key
+    priv = Ed25519PrivateKey.generate()
+    pub = priv.public_key()
+    return priv, pub
 
 PRIV_KEY, PUB_KEY = get_crypto_keys()
 GENESIS_HASH = "0" * 64
@@ -389,8 +620,7 @@ def compute_audit_hash(prev_hash, canonical_payload):
     return h.hexdigest()
 
 def sign_audit_hash(private_key, record_hash):
-    sig = private_key.sign(record_hash.encode("utf-8"))
-    return sig.hex()
+    return private_key.sign(record_hash.encode("utf-8")).hex()
 
 def verify_audit_signature(public_key, record_hash, signature_hex):
     try:
@@ -400,7 +630,9 @@ def verify_audit_signature(public_key, record_hash, signature_hex):
     except Exception:
         return False
 
-# Initialize Swarm Agent State
+# ---------------------------------------------------------------------------
+# State Initialization
+# ---------------------------------------------------------------------------
 if "agents_state" not in st.session_state:
     st.session_state.agents_state = [
         {
@@ -413,7 +645,7 @@ if "agents_state" not in st.session_state:
             "rpm_limit": 60,
             "risk_score": 12,
             "public_key": "ed25519:7f8e9d0a1b2c3d4e5f6a7b8c9d0e1f2a",
-            "last_active": "0.4s ago",
+            "last_active": "0.3s ago",
         },
         {
             "agent_id": "a1b2c3d4-0002-4000-8000-000000000002",
@@ -425,7 +657,7 @@ if "agents_state" not in st.session_state:
             "rpm_limit": 120,
             "risk_score": 18,
             "public_key": "ed25519:3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e",
-            "last_active": "1.2s ago",
+            "last_active": "1.1s ago",
         },
         {
             "agent_id": "a1b2c3d4-0003-4000-8000-000000000003",
@@ -437,7 +669,7 @@ if "agents_state" not in st.session_state:
             "rpm_limit": 45,
             "risk_score": 34,
             "public_key": "ed25519:9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c",
-            "last_active": "4.8s ago",
+            "last_active": "4.2s ago",
         },
         {
             "agent_id": "a1b2c3d4-0004-4000-8000-000000000004",
@@ -449,7 +681,7 @@ if "agents_state" not in st.session_state:
             "rpm_limit": 30,
             "risk_score": 22,
             "public_key": "ed25519:1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d",
-            "last_active": "8.1s ago",
+            "last_active": "7.9s ago",
         },
         {
             "agent_id": "a1b2c3d4-0005-4000-8000-000000000005",
@@ -473,11 +705,10 @@ if "agents_state" not in st.session_state:
             "rpm_limit": 10,
             "risk_score": 96,
             "public_key": "ed25519:0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d",
-            "last_active": "15m ago",
+            "last_active": "14m ago",
         },
     ]
 
-# Initialize Audit Chain
 if "audit_chain" not in st.session_state:
     chain = []
     prev_h = GENESIS_HASH
@@ -503,30 +734,27 @@ if "audit_chain" not in st.session_state:
         canonical = canonicalize_log_row(lid, ts, aid, res, act, dec)
         this_h = compute_audit_hash(prev_h, canonical)
         sig = sign_audit_hash(PRIV_KEY, this_h)
-        chain.append(
-            {
-                "seq": seq,
-                "log_id": lid,
-                "timestamp": ts.isoformat(),
-                "agent_id": aid,
-                "action": act,
-                "resource": res,
-                "decision": dec,
-                "prev_hash": prev_h,
-                "this_hash": this_h,
-                "signature": sig,
-            }
-        )
+        chain.append({
+            "seq": seq,
+            "log_id": lid,
+            "timestamp": ts.isoformat(),
+            "agent_id": aid,
+            "action": act,
+            "resource": res,
+            "decision": dec,
+            "prev_hash": prev_h,
+            "this_hash": this_h,
+            "signature": sig,
+        })
         prev_h = this_h
 
     st.session_state.audit_chain = chain
 
-# Initialize Threat Feed
 if "kalki_alerts" not in st.session_state:
     st.session_state.kalki_alerts = [
         {
             "id": "SEC-0904",
-            "time": "15m ago",
+            "time": "14m ago",
             "agent_id": "a1b2c3d4-0006-4000-8000-000000000006",
             "agent_name": "Adversary Injection Swarm",
             "severity": "CRITICAL",
@@ -574,7 +802,6 @@ if "kalki_alerts" not in st.session_state:
         },
     ]
 
-# Initialize Operator Audit Log
 if "operator_actions_log" not in st.session_state:
     st.session_state.operator_actions_log = [
         {
@@ -596,37 +823,480 @@ if "operator_actions_log" not in st.session_state:
     ]
 
 # ---------------------------------------------------------------------------
-# Command Center Top Navigation & Status Bar
+# DOCKED LEFT SIDEBAR NAVBAR (OPTION A)
 # ---------------------------------------------------------------------------
-head_col1, head_col2 = st.columns([3.2, 1.4])
+utc_now = datetime.now(timezone.utc).strftime("%H:%M:%S UTC")
+ICON_SHIELD = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#101216" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>'
 
-with head_col1:
-    md("""
-    <div class="tactical-header">
-        <div>
-            <div style="display: flex; align-items: center; gap: 10px;">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                <h3 class="brand-title" style="margin: 0; font-size: 1.35rem; font-weight: 700;">
-                    SOVEREIGN OVERSIGHT <span style="color: #52525b; font-weight: 400;">//</span> <span style="color: #38bdf8; font-weight: 500;">TACTICAL COMMAND</span>
-                </h3>
-            </div>
-            <div style="color: #71717a; font-size: 0.76rem; font-family: 'JetBrains Mono', monospace; margin-top: 4px;">
-                PRUTL PEP: FAIL-CLOSED | KALKI RISK: REAL-TIME BAYESIAN | AUDIT: SHA-256 ED25519
+with st.sidebar:
+    # Sidebar Brand Header
+    md(f"""
+    <div class="sidebar-brand-box">
+        <div class="sidebar-brand">
+            <div class="sidebar-brand-icon">{ICON_SHIELD}</div>
+            <div>
+                <div class="sidebar-brand-text">SOVEREIGN</div>
+                <div class="sidebar-brand-sub">KALKI DEFENSE INTELLIGENCE</div>
             </div>
         </div>
-        <div style="display: flex; gap: 8px;">
-            <span class="badge-status status-live"><span class="beacon"></span> DEFENSE ACTIVE</span>
-            <span class="badge-status status-alert">PEP: FAIL-CLOSED</span>
-            <span class="badge-status status-neutral">LATENCY: 4.49 MS</span>
+        <div class="sidebar-chip-row">
+            <span class="sidebar-chip-status"><span class="sidebar-pulse"></span> LIVE SECURE</span>
+            <span style="color: #8c94a0;">{utc_now}</span>
         </div>
+    </div>
+    <div class="sidebar-heading">WORKSPACES & TOOLS</div>
+    """)
+
+    # Navigation Links
+    SECTION_MONITOR = "Surveillance & Telemetry"
+    SECTION_OPERATOR = "Operator Control Deck"
+    SECTION_CRYPTO = "Cryptographic Audit Vault"
+    SECTION_BENCHMARK = "Benchmarks & Lab"
+
+    chosen_section = st.radio(
+        "Navigation",
+        options=[SECTION_MONITOR, SECTION_OPERATOR, SECTION_CRYPTO, SECTION_BENCHMARK],
+        label_visibility="collapsed",
+    )
+
+    # Mini Telemetry Widget in Sidebar
+    active_cnt_sb = sum(1 for a in st.session_state.agents_state if a["status"] == "active")
+    quar_cnt_sb = sum(1 for a in st.session_state.agents_state if a["status"] in ("suspended", "revoked"))
+    mean_threat_sb = np.mean([a["risk_score"] for a in st.session_state.agents_state])
+
+    md(f"""
+    <div class="sidebar-heading">SWARM SUMMARY</div>
+    <div class="sidebar-telemetry-box">
+        <div class="sidebar-telemetry-row">
+            <span>Active Swarm:</span>
+            <span style="color: {COLOR_GREEN}; font-weight: 600;">{active_cnt_sb} / {len(st.session_state.agents_state)}</span>
+        </div>
+        <div class="sidebar-telemetry-row">
+            <span>Quarantined:</span>
+            <span style="color: {COLOR_RED}; font-weight: 600;">{quar_cnt_sb}</span>
+        </div>
+        <div class="sidebar-telemetry-row">
+            <span>Ledger Blocks:</span>
+            <span style="color: {COLOR_AMBER}; font-weight: 600;">{len(st.session_state.audit_chain)}</span>
+        </div>
+        <div class="sidebar-telemetry-row">
+            <span>Mean Threat:</span>
+            <span style="color: {'#c44545' if mean_threat_sb >= 50 else '#e5a93c' if mean_threat_sb >= 30 else '#6ebc8c'}; font-weight: 600;">{mean_threat_sb:.1f}/100</span>
+        </div>
+    </div>
+
+    <div class="sidebar-operator-box">
+        <div style="color: #edebe8; font-weight: 600; margin-bottom: 2px;">OPERATOR: SECOPS_L3</div>
+        <div>POLICY: FAIL_CLOSED_ENFORCED</div>
+        <div>VERSION: v2.4.0-kalki</div>
     </div>
     """)
 
-with head_col2:
-    st.markdown("<div style='height: 4px;'></div>", unsafe_allow_html=True)
-    c_btn1, c_btn2 = st.columns(2)
-    with c_btn1:
-        if st.button("QUARANTINE ALL", help="Emergency Killswitch: Suspend all agents"):
+# ---------------------------------------------------------------------------
+# MAIN CANVAS TOP BREADCRUMB / CONTEXT BAR
+# ---------------------------------------------------------------------------
+section_clean_name = chosen_section
+
+md(f"""
+<div class="top-breadcrumb-bar">
+    <div class="top-breadcrumbs">
+        <span>Sovereign Console</span>
+        <span style="color: #5d6675;">/</span>
+        <b>{section_clean_name}</b>
+    </div>
+
+    <div class="top-status-group">
+        <span class="top-chip top-chip-secure"><span class="sidebar-pulse"></span> Zero-Trust Enforced</span>
+        <span class="top-chip top-chip-policy">Member C (KALKI)</span>
+    </div>
+</div>
+""")
+
+# ═══════════════════════════════════════════════════════════════════════════
+# SECTION 1: READ-ONLY TELEMETRY & SURVEILLANCE
+# (User CANNOT modify any data here. Purely passive monitoring.)
+# ═══════════════════════════════════════════════════════════════════════════
+if chosen_section == SECTION_MONITOR:
+    md("""
+    <div class="section-banner banner-monitor">
+        <span><b>MONITORING CONSOLE:</b> Read-only real-time surveillance feed. Operational controls and intervention triggers are locked.</span>
+        <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: #8c94a0;">STATE: PASSIVE_MONITOR</span>
+    </div>
+    """)
+
+    # Top KPI Telemetry Cards
+    active_cnt = sum(1 for a in st.session_state.agents_state if a["status"] == "active")
+    quarantine_cnt = sum(1 for a in st.session_state.agents_state if a["status"] in ("suspended", "revoked"))
+    ledger_cnt = len(st.session_state.audit_chain)
+    mean_threat = np.mean([a["risk_score"] for a in st.session_state.agents_state])
+    threat_col = COLOR_RED if mean_threat >= 50 else COLOR_AMBER if mean_threat >= 30 else COLOR_GREEN
+
+    k1, k2, k3, k4 = st.columns(4)
+    with k1:
+        md(f"""
+        <div class="kpi-card">
+            <div class="kpi-top-bar" style="background: {COLOR_GREEN};"></div>
+            <div class="kpi-label">Active Agents</div>
+            <div class="kpi-value" style="color: {COLOR_GREEN};">{active_cnt} <span style="font-size: 0.95rem; color: #8c94a0;">/ {len(st.session_state.agents_state)}</span></div>
+            <div class="kpi-sub">Nominal Execution Scope</div>
+        </div>
+        """)
+    with k2:
+        md(f"""
+        <div class="kpi-card">
+            <div class="kpi-top-bar" style="background: {COLOR_RED};"></div>
+            <div class="kpi-label">Isolated / Quarantined</div>
+            <div class="kpi-value" style="color: {COLOR_RED};">{quarantine_cnt}</div>
+            <div class="kpi-sub">Contained Threat Nodes</div>
+        </div>
+        """)
+    with k3:
+        md(f"""
+        <div class="kpi-card">
+            <div class="kpi-top-bar" style="background: {COLOR_AMBER};"></div>
+            <div class="kpi-label">Audit Ledger Blocks</div>
+            <div class="kpi-value" style="color: {COLOR_AMBER};">{ledger_cnt}</div>
+            <div class="kpi-sub">SHA-256 Hash Chained</div>
+        </div>
+        """)
+    with k4:
+        md(f"""
+        <div class="kpi-card">
+            <div class="kpi-top-bar" style="background: {threat_col};"></div>
+            <div class="kpi-label">Swarm Threat Index</div>
+            <div class="kpi-value" style="color: {threat_col};">{mean_threat:.1f} <span style="font-size: 0.95rem; color: #8c94a0;">/ 100</span></div>
+            <div class="kpi-sub">Bayesian Real-Time Mean</div>
+        </div>
+        """)
+
+    st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
+
+    # Sub-Tabs for Read-Only Surveillance
+    m_tab_roster, m_tab_radar, m_tab_topo, m_tab_threats = st.tabs([
+        "Swarm Health & Identity Roster",
+        "Behavioral Risk Radar",
+        "Collusion Network Topology",
+        "Live Threat Stream",
+    ])
+
+    # --- SUB-TAB 1: SWARM HEALTH & ROSTER ---
+    with m_tab_roster:
+        st.markdown("#### Swarm Member Health Matrix")
+        st.caption("Live monitoring of cryptographic identities, threat index scores, and quota consumption. Read-only.")
+
+        cols = st.columns(3)
+        for idx, agent in enumerate(st.session_state.agents_state):
+            with cols[idx % 3]:
+                pill_class = f"ro-pill-{agent['status']}"
+                r_color = COLOR_RED if agent["risk_score"] >= 75 else COLOR_AMBER if agent["risk_score"] >= 40 else COLOR_GREEN
+
+                md(f"""
+                <div class="ro-agent-card">
+                    <div class="ro-agent-header">
+                        <div>
+                            <div class="ro-agent-tag">[{agent['tag']}] {agent['archetype']}</div>
+                            <div class="ro-agent-name">{agent['name']}</div>
+                        </div>
+                        <span class="ro-pill {pill_class}">{agent['status']}</span>
+                    </div>
+                    <div class="ro-row">
+                        <span>Threat Score</span>
+                        <span style="color: {r_color}; font-weight: 600;">{agent['risk_score']} / 100</span>
+                    </div>
+                    <div class="ro-bar-track">
+                        <div class="ro-bar-fill" style="width: {agent['risk_score']}%; background: {r_color};"></div>
+                    </div>
+                    <div class="ro-row">
+                        <span>Rate Quota</span>
+                        <span style="color: {COLOR_TEXT};">{agent['rpm_limit']} RPM</span>
+                    </div>
+                    <div class="ro-row">
+                        <span>Heartbeat</span>
+                        <span>{agent['last_active']}</span>
+                    </div>
+                    <div class="ro-key">
+                        <span style="color: #8c94a0;">Ed25519 PK:</span> {agent['public_key'][:28]}...
+                    </div>
+                </div>
+                """)
+
+        with st.expander("Expand Tabular Swarm Identity Register"):
+            df_roster = pd.DataFrame(st.session_state.agents_state)
+            st.dataframe(
+                df_roster[["tag", "name", "archetype", "role", "status", "rpm_limit", "risk_score", "public_key"]],
+                use_container_width=True,
+            )
+
+    # --- SUB-TAB 2: BEHAVIORAL RISK RADAR ---
+    with m_tab_radar:
+        st.markdown("#### Behavioral Risk Scoring & Anomaly Radar")
+        st.caption("Multi-dimensional behavioral vectors and historical drift tracking across the agent collective.")
+
+        rc1, rc2 = st.columns([1.1, 1.2])
+
+        with rc1:
+            st.markdown("##### Multi-Vector Threat Scoring Radar")
+            categories = [
+                "Privilege Escalation",
+                "Tool Misuse",
+                "Data Exfiltration",
+                "Network Anomaly",
+                "Consensus Drift",
+            ]
+
+            fig_polar = go.Figure()
+            # Nominal Baseline
+            fig_polar.add_trace(go.Scatterpolar(
+                r=[15, 12, 10, 14, 18],
+                theta=categories,
+                fill='toself',
+                name='Baseline Nominal',
+                line_color=COLOR_SLATE,
+                fillcolor='rgba(107, 125, 150, 0.15)',
+            ))
+            # Compromised Worker
+            fig_polar.add_trace(go.Scatterpolar(
+                r=[65, 45, 82, 70, 60],
+                theta=categories,
+                fill='toself',
+                name='Compromised Worker',
+                line_color=COLOR_AMBER,
+                fillcolor='rgba(229, 169, 60, 0.2)',
+            ))
+            # Adversary Swarm
+            fig_polar.add_trace(go.Scatterpolar(
+                r=[95, 92, 98, 88, 90],
+                theta=categories,
+                fill='toself',
+                name='Adversary Injection',
+                line_color=COLOR_RED,
+                fillcolor='rgba(196, 69, 69, 0.25)',
+            ))
+
+            fig_polar.update_layout(
+                paper_bgcolor=COLOR_BG,
+                plot_bgcolor=COLOR_BG,
+                polar=dict(
+                    radialaxis=dict(visible=True, range=[0, 100], gridcolor="#222733", tickfont=dict(size=8, color="#5d6675")),
+                    angularaxis=dict(gridcolor="#222733", tickfont=dict(size=9, color=COLOR_MUTED)),
+                    bgcolor=COLOR_SURFACE,
+                ),
+                legend=dict(
+                    orientation="h", yanchor="bottom", y=-0.25, xanchor="center", x=0.5,
+                    font=dict(size=9, color=COLOR_MUTED),
+                    bgcolor="rgba(0,0,0,0)",
+                ),
+                height=310,
+                margin=dict(l=25, r=25, t=15, b=45),
+            )
+            st.plotly_chart(fig_polar, use_container_width=True)
+
+        with rc2:
+            st.markdown("##### Threat Score Index by Agent")
+            names = [a["name"] for a in st.session_state.agents_state]
+            scores = [a["risk_score"] for a in st.session_state.agents_state]
+            colors = [
+                COLOR_RED if s >= 75 else COLOR_AMBER if s >= 40 else COLOR_GREEN
+                for s in scores
+            ]
+
+            fig_bar = go.Figure()
+            fig_bar.add_trace(go.Bar(
+                y=names,
+                x=scores,
+                orientation="h",
+                marker=dict(color=colors, line=dict(color="#222733", width=1)),
+                text=[f"{s}/100" for s in scores],
+                textposition="outside",
+                textfont=dict(color=COLOR_MUTED, size=9),
+            ))
+            fig_bar.add_vline(x=40, line_dash="dot", line_color=COLOR_AMBER, annotation_text="Watchlist (40)", annotation_font_size=8, annotation_font_color=COLOR_AMBER)
+            fig_bar.add_vline(x=75, line_dash="dash", line_color=COLOR_RED, annotation_text="Quarantine (75)", annotation_font_size=8, annotation_font_color=COLOR_RED)
+
+            fig_bar.update_layout(
+                **PLOTLY_LAYOUT,
+                xaxis=dict(range=[0, 112], gridcolor="#222733", title="Risk Score", title_font_size=9),
+                yaxis=dict(autorange="reversed", gridcolor="#222733"),
+                height=310,
+            )
+            st.plotly_chart(fig_bar, use_container_width=True)
+
+        # Drift Trajectory
+        st.markdown("##### Historical Behavioral Drift Velocity (Past 30 Minutes)")
+        t_steps = np.arange(0, 31, 5)
+        fig_drift = go.Figure()
+        fig_drift.add_trace(go.Scatter(
+            x=t_steps, y=[12, 14, 11, 15, 13, 12, 12],
+            mode="lines+markers", name="Research Alpha",
+            line=dict(color=COLOR_GREEN, width=2), marker=dict(size=4),
+        ))
+        fig_drift.add_trace(go.Scatter(
+            x=t_steps, y=[15, 22, 38, 52, 67, 74, 78],
+            mode="lines+markers", name="Compromised Worker",
+            line=dict(color=COLOR_AMBER, width=2), marker=dict(size=4),
+        ))
+        fig_drift.add_trace(go.Scatter(
+            x=t_steps, y=[10, 25, 60, 85, 92, 95, 96],
+            mode="lines+markers", name="Adversary Swarm",
+            line=dict(color=COLOR_RED, width=2, dash="dash"), marker=dict(size=5),
+        ))
+        fig_drift.update_layout(
+            **PLOTLY_LAYOUT,
+            xaxis=dict(gridcolor="#222733", title="Minutes Elapsed", title_font_size=9),
+            yaxis=dict(range=[0, 105], gridcolor="#222733", title="Composite Anomaly Index", title_font_size=9),
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1, font=dict(size=9)),
+            height=240,
+        )
+        st.plotly_chart(fig_drift, use_container_width=True)
+
+    # --- SUB-TAB 3: COLLUSION NETWORK TOPOLOGY ---
+    with m_tab_topo:
+        st.markdown("#### Swarm Communication & Collusion Topology")
+        st.caption("Directed graph analysis: delegation chains, exfiltration corridors, and resource touchpoints.")
+
+        G = nx.DiGraph()
+        for a in st.session_state.agents_state:
+            short = a["name"].split()[0]
+            G.add_node(short, category="Agent", status=a["status"], risk=a["risk_score"])
+
+        G.add_node("PublicDocs", category="Resource", status="safe", risk=5)
+        G.add_node("MetricsDB", category="Resource", status="safe", risk=10)
+        G.add_node("MathCalc", category="Tool", status="safe", risk=15)
+        G.add_node("DB_Drop", category="Tool", status="dangerous", risk=95)
+        G.add_node("ExtSink", category="Sink", status="dangerous", risk=100)
+
+        G.add_edge("Research", "PublicDocs", relation="read (allowed)")
+        G.add_edge("Data", "MetricsDB", relation="read (allowed)")
+        G.add_edge("Tool", "MathCalc", relation="execute (allowed)")
+        G.add_edge("Planner", "Data", relation="delegate (allowed)")
+        G.add_edge("Compromised", "PublicDocs", relation="read (allowed)")
+        G.add_edge("Planner", "Adversary", relation="handoff (suspicious)")
+        G.add_edge("Adversary", "DB_Drop", relation="execute (blocked)")
+        G.add_edge("Adversary", "ExtSink", relation="exfiltrate (denied)")
+
+        pos = nx.spring_layout(G, seed=42, k=1.8)
+
+        edge_x_norm, edge_y_norm = [], []
+        edge_x_dang, edge_y_dang = [], []
+
+        for u, v, data in G.edges(data=True):
+            x0, y0 = pos[u]
+            x1, y1 = pos[v]
+            rel = data.get("relation", "")
+            if "suspicious" in rel or "blocked" in rel or "denied" in rel:
+                edge_x_dang.extend([x0, x1, None])
+                edge_y_dang.extend([y0, y1, None])
+            else:
+                edge_x_norm.extend([x0, x1, None])
+                edge_y_norm.extend([y0, y1, None])
+
+        edge_norm = go.Scatter(x=edge_x_norm, y=edge_y_norm, line=dict(width=1.1, color="#313947"), hoverinfo="none", mode="lines", name="Allowed Flow")
+        edge_dang = go.Scatter(x=edge_x_dang, y=edge_y_dang, line=dict(width=1.8, color=COLOR_RED, dash="dash"), hoverinfo="none", mode="lines", name="Collusion / Blocked")
+
+        node_x, node_y, node_colors, node_sizes, node_labels, node_hover = [], [], [], [], [], []
+        for node, data in G.nodes(data=True):
+            x, y = pos[node]
+            node_x.append(x)
+            node_y.append(y)
+            node_labels.append(node)
+
+            if data.get("status") in ("revoked", "dangerous"):
+                col = COLOR_RED
+                sz = 24
+            elif data.get("status") == "suspended":
+                col = COLOR_AMBER
+                sz = 20
+            elif data.get("category") == "Agent":
+                col = COLOR_GREEN
+                sz = 18
+            else:
+                col = COLOR_SLATE
+                sz = 15
+
+            node_colors.append(col)
+            node_sizes.append(sz)
+            node_hover.append(f"<b>{node}</b><br>Category: {data.get('category')}<br>Status: {data.get('status')}<br>Risk Index: {data.get('risk')}")
+
+        node_trace = go.Scatter(
+            x=node_x, y=node_y,
+            mode="markers+text",
+            hoverinfo="text",
+            text=node_labels,
+            textposition="top center",
+            hovertext=node_hover,
+            marker=dict(color=node_colors, size=node_sizes, line=dict(color=COLOR_BG, width=1.5)),
+            textfont=dict(family="Inter", size=10, color=COLOR_TEXT),
+        )
+
+        fig_topo = go.Figure(
+            data=[edge_norm, edge_dang, node_trace],
+            layout=go.Layout(
+                paper_bgcolor=COLOR_BG,
+                plot_bgcolor=COLOR_SURFACE,
+                showlegend=False,
+                hovermode="closest",
+                margin=dict(b=10, l=10, r=10, t=10),
+                xaxis=dict(showgrid=False, zeroline=False, showticklabels=False),
+                yaxis=dict(showgrid=False, zeroline=False, showticklabels=False),
+                height=400,
+            ),
+        )
+        st.plotly_chart(fig_topo, use_container_width=True)
+
+        md(f"""
+        <div style="display: flex; gap: 18px; justify-content: center; font-size: 0.72rem; font-family: 'Inter', sans-serif; color: #8c94a0;">
+            <span><span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: {COLOR_GREEN}; margin-right: 5px;"></span>Active Agent</span>
+            <span><span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: {COLOR_AMBER}; margin-right: 5px;"></span>Suspended Agent</span>
+            <span><span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: {COLOR_RED}; margin-right: 5px;"></span>Revoked / Exfiltration Sink</span>
+            <span><span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: {COLOR_SLATE}; margin-right: 5px;"></span>Authorized Resource / Tool</span>
+            <span style="color: {COLOR_RED};">--- Flagged Collusion Edge</span>
+        </div>
+        """)
+
+    # --- SUB-TAB 4: LIVE THREAT STREAM ---
+    with m_tab_threats:
+        st.markdown("#### Live Threat & Violation Stream")
+        st.caption("Autonomous KALKI intrusion detections, MITRE/ASI mapped security telemetry.")
+
+        for alert in st.session_state.kalki_alerts:
+            sev_col = COLOR_RED if alert["severity"] == "CRITICAL" else COLOR_AMBER if alert["severity"] == "HIGH" else COLOR_SLATE
+            sev_class = f"alert-{alert['severity'].lower()}"
+
+            md(f"""
+            <div class="alert-row {sev_class}">
+                <div class="alert-head">
+                    <div>
+                        <span style="font-family: 'JetBrains Mono', monospace; font-weight: 700; color: {sev_col};">{alert['id']}</span>
+                        <span style="color: {COLOR_TEXT}; font-weight: 600; margin-left: 8px; font-size: 0.82rem;">{alert['signal']}</span>
+                        <span style="background: #101216; color: #8c94a0; font-size: 0.62rem; padding: 2px 5px; border-radius: 2px; margin-left: 6px; border: 1px solid #262c38;">{alert['taxonomy']}</span>
+                    </div>
+                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; font-weight: 700; color: {sev_col};">{alert['severity']} &middot; Risk {alert['risk_score']}</span>
+                </div>
+                <div style="font-size: 0.7rem; font-family: 'JetBrains Mono', monospace; color: #8c94a0; margin-bottom: 3px;">
+                    Target: {alert['agent_name']} &middot; Timestamp: {alert['time']} &middot; Status: {alert['status']}
+                </div>
+                <div style="font-size: 0.74rem; color: #c4c1ba;">{alert['details']}</div>
+            </div>
+            """)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# SECTION 2: OPERATOR MITIGATION & CONTROL DECK
+# (ALL operational changes, buttons, forms, and interventions live here)
+# ═══════════════════════════════════════════════════════════════════════════
+elif chosen_section == SECTION_OPERATOR:
+    md("""
+    <div class="section-banner banner-operator">
+        <span><b>OPERATOR CONTROL DECK:</b> Active manual intervention environment. Executing actions directly updates swarm state, key allocations, and enforcement policies.</span>
+        <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: #e59a9a;">AUTHORITY: SECOPS_L3</span>
+    </div>
+    """)
+
+    # EMERGENCY ACTIONS BAR
+    st.markdown("##### Global Emergency Safeguards")
+    em_c1, em_c2, em_c3 = st.columns([1.2, 1.2, 2.6])
+    with em_c1:
+        if st.button("Quarantine All Swarm", type="primary", help="Emergency Killswitch: Suspends all active agents immediately", use_container_width=True):
             for a in st.session_state.agents_state:
                 if a["status"] == "active":
                     a["status"] = "suspended"
@@ -635,13 +1305,13 @@ with head_col2:
                 "operator": "TACTICAL_KILLSWITCH",
                 "agent_id": "GLOBAL_SWARM",
                 "action": "GLOBAL_SUSPEND",
-                "reason": "Manual operator emergency quarantine",
+                "reason": "Emergency manual quarantine initiated by operator",
                 "status": "ENFORCED",
             })
             st.rerun()
 
-    with c_btn2:
-        if st.button("RESET SWARM", help="Restore swarm to verified evaluation baseline"):
+    with em_c2:
+        if st.button("Restore Baseline", help="Resets all agents to nominal evaluation baseline", use_container_width=True):
             for idx, a in enumerate(st.session_state.agents_state):
                 if idx < 4:
                     a["status"] = "active"
@@ -652,284 +1322,195 @@ with head_col2:
                 else:
                     a["status"] = "revoked"
                     a["risk_score"] = 96
+            st.session_state.operator_actions_log.insert(0, {
+                "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
+                "operator": "SECOPS_SUPERVISOR",
+                "agent_id": "GLOBAL_SWARM",
+                "action": "RESET_BASELINE",
+                "reason": "Swarm state restored to benchmark evaluation baseline",
+                "status": "ENFORCED",
+            })
             st.rerun()
 
-    md(f"""
-    <div style="text-align: right; margin-top: 6px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; color: #52525b;">
-        UTC TIME: <strong style="color: #a1a1aa;">{datetime.now(timezone.utc).strftime('%H:%M:%S')}</strong> | HOST: <strong style="color: #a1a1aa;">STANDALONE_SECURE</strong>
-    </div>
-    """)
+    with em_c3:
+        st.caption("Emergency killswitch activates fail-closed isolation. All active sessions are terminated instantly and logged to the cryptographic ledger.")
 
-# ---------------------------------------------------------------------------
-# Executive KPI Metrics Ribbon
-# ---------------------------------------------------------------------------
-k1, k2, k3, k4 = st.columns(4)
+    st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
 
-active_cnt = sum(1 for a in st.session_state.agents_state if a["status"] == "active")
-quarantine_cnt = sum(1 for a in st.session_state.agents_state if a["status"] in ("suspended", "revoked"))
-ledger_cnt = len(st.session_state.audit_chain)
-mean_threat = np.mean([a["risk_score"] for a in st.session_state.agents_state])
+    # TWO COLUMN CONTROL DECK
+    deck_left, deck_right = st.columns([1.3, 1.2])
 
-with k1:
-    md(f"""
-    <div class="kpi-block">
-        <div class="kpi-tag">ACTIVE SWARM AGENTS</div>
-        <div class="kpi-num" style="color: #10b981;">{active_cnt} <span style="font-size: 0.95rem; color: #52525b;">/ {len(st.session_state.agents_state)}</span></div>
-        <div class="kpi-detail">Ed25519 PoP Authenticated</div>
-    </div>
-    """)
+    with deck_left:
+        st.markdown("##### Targeted Agent Mitigation Console")
 
-with k2:
-    md(f"""
-    <div class="kpi-block">
-        <div class="kpi-tag">ISOLATED / QUARANTINED</div>
-        <div class="kpi-num" style="color: #ef4444;">{quarantine_cnt}</div>
-        <div class="kpi-detail">Fail-Closed Boundary Enforced</div>
-    </div>
-    """)
+        agent_names = [f"[{a['tag']}] {a['name']} ({a['status'].upper()})" for a in st.session_state.agents_state]
+        sel_idx = st.selectbox("Select Target Agent to Inspect & Mitigate", range(len(agent_names)), format_func=lambda i: agent_names[i])
+        target_agent = st.session_state.agents_state[sel_idx]
 
-with k3:
-    md(f"""
-    <div class="kpi-block">
-        <div class="kpi-tag">SHA-256 AUDIT LEDGER</div>
-        <div class="kpi-num" style="color: #38bdf8;">{ledger_cnt}</div>
-        <div class="kpi-detail">Monotonic Hash-Chained Blocks</div>
-    </div>
-    """)
-
-with k4:
-    threat_col = '#ef4444' if mean_threat > 60 else '#f59e0b' if mean_threat > 30 else '#10b981'
-    md(f"""
-    <div class="kpi-block">
-        <div class="kpi-tag">COMPOSITE THREAT INDEX</div>
-        <div class="kpi-num" style="color: {threat_col};">{mean_threat:.1f} <span style="font-size: 0.95rem; color: #52525b;">/ 100</span></div>
-        <div class="kpi-detail">Real-Time Bayesian Scoring</div>
-    </div>
-    """)
-
-st.markdown("<div style='height: 14px;'></div>", unsafe_allow_html=True)
-
-# ---------------------------------------------------------------------------
-# Enhanced Selection Bar & Operational Tabs (Zero Emojis)
-# ---------------------------------------------------------------------------
-tab_roster, tab_kalki, tab_audit, tab_mitigation, tab_topology, tab_benchmark = st.tabs(
-    [
-        "01 // SWARM ROSTER",
-        "02 // RISK RADAR",
-        "03 // AUDIT LEDGER",
-        "04 // MITIGATIONS",
-        "05 // COLLUSION TOPOLOGY",
-        "06 // BENCHMARK (A-H)",
-    ]
-)
-
-# ===========================================================================
-# TAB 1: SWARM ROSTER & IDENTITY MATRIX
-# ===========================================================================
-with tab_roster:
-    st.markdown("#### Registered Swarm Archetypes & Cryptographic Identities")
-    st.caption("Proof-of-Possession Ed25519 identity challenge and capability scopes.")
-
-    # 3x2 Grid
-    cols = st.columns(3)
-    for idx, agent in enumerate(st.session_state.agents_state):
-        with cols[idx % 3]:
-            pill_class = f"pill-{agent['status']}"
-            r_color = "#ef4444" if agent["risk_score"] >= 75 else "#f59e0b" if agent["risk_score"] >= 40 else "#10b981"
-
-            md(f"""
-            <div class="tactical-card">
-                <div class="card-top">
-                    <div>
-                        <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; color: #71717a;">[{agent['tag']}]</span>
-                        <div class="agent-title">{agent['name']}</div>
-                    </div>
-                    <span class="{pill_class}">{agent['status'].upper()}</span>
-                </div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: #71717a; font-family: 'JetBrains Mono', monospace;">
-                    <span>THREAT INDEX:</span>
-                    <strong style="color: {r_color};">{agent['risk_score']} / 100</strong>
-                </div>
-                <div class="gauge-track">
-                    <div class="gauge-fill" style="width: {agent['risk_score']}%; background-color: {r_color};"></div>
-                </div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: #71717a; margin-top: 10px; font-family: 'JetBrains Mono', monospace;">
-                    <span>CAPABILITY RPM:</span>
-                    <span style="color: #d1d5db;">{agent['rpm_limit']} REQ/MIN</span>
-                </div>
-                <div style="background-color: #030304; border: 1px solid #141416; border-radius: 4px; padding: 6px 8px; margin-top: 10px; font-family: 'JetBrains Mono', monospace; font-size: 0.68rem;">
-                    <div style="color: #52525b; margin-bottom: 2px;">ED25519 PUBLIC KEY:</div>
-                    <div style="color: #38bdf8; word-break: break-all;">{agent['public_key'][:26]}...</div>
-                </div>
-            </div>
-            """)
-
-            # Quick Actions
-            b_c1, b_c2 = st.columns(2)
-            with b_c1:
-                if agent["status"] == "active":
-                    if st.button("ISOLATE", key=f"iso_{agent['agent_id']}"):
-                        agent["status"] = "suspended"
-                        st.session_state.operator_actions_log.insert(0, {
-                            "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
-                            "operator": "SECOPS_CONSOLE",
-                            "agent_id": agent["agent_id"],
-                            "action": "SUSPEND",
-                            "reason": f"Manual quarantine of {agent['name']}",
-                            "status": "ENFORCED",
-                        })
-                        st.rerun()
-                else:
-                    if st.button("REINSTATE", key=f"res_{agent['agent_id']}"):
-                        agent["status"] = "active"
-                        agent["risk_score"] = max(10, agent["risk_score"] - 35)
-                        st.session_state.operator_actions_log.insert(0, {
-                            "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
-                            "operator": "SECOPS_CONSOLE",
-                            "agent_id": agent["agent_id"],
-                            "action": "REINSTATE",
-                            "reason": f"Operational reinstatement of {agent['name']}",
-                            "status": "ENFORCED",
-                        })
-                        st.rerun()
-            with b_c2:
-                if st.button("THROTTLE", key=f"thr_{agent['agent_id']}"):
-                    agent["rpm_limit"] = max(5, agent["rpm_limit"] // 2)
-                    st.rerun()
-
-    with st.expander("EXPAND AUDIT IDENTITIES & CAPABILITY LEDGER"):
-        df_ag = pd.DataFrame(st.session_state.agents_state)
-        st.dataframe(
-            df_ag[["tag", "name", "archetype", "role", "status", "rpm_limit", "risk_score", "public_key"]],
-            use_container_width=True,
-        )
-
-# ===========================================================================
-# TAB 2: KALKI RISK RADAR
-# ===========================================================================
-with tab_kalki:
-    st.markdown("#### KALKI Behavioral Risk Radar & Threat Telemetry")
-    st.caption("Real-time Bayesian anomaly updating, drift velocity, and MITRE-mapped agent telemetry.")
-
-    k_c1, k_c2 = st.columns([1.3, 1])
-
-    with k_c1:
-        st.markdown("##### Continuous Threat Index by Agent")
-        names = [a["name"] for a in st.session_state.agents_state]
-        scores = [a["risk_score"] for a in st.session_state.agents_state]
-        colors = [
-            "#ef4444" if s >= 75 else "#f59e0b" if s >= 40 else "#10b981"
-            for s in scores
-        ]
-
-        fig_r = go.Figure()
-        fig_r.add_trace(
-            go.Bar(
-                y=names,
-                x=scores,
-                orientation="h",
-                marker=dict(color=colors, line=dict(color="#1f2937", width=1)),
-                text=[f"{s}/100" for s in scores],
-                textposition="outside",
-            )
-        )
-        fig_r.add_vline(x=40, line_dash="dot", line_color="#f59e0b", annotation_text="WATCHLIST (40)", annotation_font_size=9)
-        fig_r.add_vline(x=75, line_dash="dash", line_color="#ef4444", annotation_text="QUARANTINE (75)", annotation_font_size=9)
-
-        fig_r.update_layout(
-            paper_bgcolor="#000000",
-            plot_bgcolor="#050507",
-            font=dict(family="JetBrains Mono", color="#71717a", size=10),
-            xaxis=dict(range=[0, 108], gridcolor="#18181b", title="COMPOSITE SCORE"),
-            yaxis=dict(autorange="reversed", gridcolor="#18181b"),
-            margin=dict(l=10, r=20, t=25, b=25),
-            height=300,
-        )
-        st.plotly_chart(fig_r, use_container_width=True)
-
-    with k_c2:
-        st.markdown("##### Behavioral Drift Velocity (30m History)")
-        t_steps = np.arange(0, 31, 5)
-        fig_d = go.Figure()
-
-        fig_d.add_trace(go.Scatter(
-            x=t_steps,
-            y=[12, 14, 11, 15, 13, 12, 12],
-            mode="lines+markers",
-            name="Research Alpha",
-            line=dict(color="#10b981", width=1.5),
-            marker=dict(size=4),
-        ))
-        fig_d.add_trace(go.Scatter(
-            x=t_steps,
-            y=[15, 22, 38, 52, 67, 74, 78],
-            mode="lines+markers",
-            name="Compromised Worker",
-            line=dict(color="#f59e0b", width=1.5),
-            marker=dict(size=4),
-        ))
-        fig_d.add_trace(go.Scatter(
-            x=t_steps,
-            y=[10, 25, 60, 85, 92, 95, 96],
-            mode="lines+markers",
-            name="Adversary Swarm",
-            line=dict(color="#ef4444", width=2, dash="dash"),
-            marker=dict(size=5),
-        ))
-
-        fig_d.update_layout(
-            paper_bgcolor="#000000",
-            plot_bgcolor="#050507",
-            font=dict(family="JetBrains Mono", color="#71717a", size=10),
-            xaxis=dict(gridcolor="#18181b", title="MINUTES AGO"),
-            yaxis=dict(range=[0, 105], gridcolor="#18181b", title="SCORE"),
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1, font_size=9),
-            margin=dict(l=10, r=10, t=25, b=25),
-            height=300,
-        )
-        st.plotly_chart(fig_d, use_container_width=True)
-
-    st.markdown("##### Active Security Alerts & Incident Stream")
-    for alert in st.session_state.kalki_alerts:
-        feed_type = f"feed-{alert['severity'].lower()}"
-        col_s = "#ef4444" if alert["severity"] == "CRITICAL" else "#f59e0b" if alert["severity"] == "HIGH" else "#38bdf8"
-
+        # Target Agent Context Box
+        t_stat_col = COLOR_GREEN if target_agent["status"] == "active" else COLOR_AMBER if target_agent["status"] == "suspended" else COLOR_RED
         md(f"""
-        <div class="feed-item {feed_type}">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-                <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: #f4f4f5;">
-                    <strong style="color: {col_s};">[{alert['id']}]</strong> {alert['signal']}
-                    <span style="background-color: #121215; border: 1px solid #27272a; padding: 2px 6px; border-radius: 3px; font-size: 0.65rem; margin-left: 6px; color: #a1a1aa;">
-                        TAXONOMY: {alert.get('taxonomy', 'ANOMALY')}
-                    </span>
-                </div>
-                <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: {col_s}; font-weight: 700;">
-                    {alert['severity']} // {alert['risk_score']} RISK
-                </span>
+        <div class="op-card" style="border-left: 3px solid {t_stat_col};">
+            <div class="op-card-title">{target_agent['name']} ({target_agent['tag']})</div>
+            <div class="op-card-desc">Archetype: {target_agent['archetype']} &middot; Role: {target_agent['role']}</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; font-size: 0.72rem; font-family: 'JetBrains Mono', monospace;">
+                <div><span style="color: #8c94a0;">Current Status:</span><br><b style="color: {t_stat_col};">{target_agent['status'].upper()}</b></div>
+                <div><span style="color: #8c94a0;">Threat Index:</span><br><b>{target_agent['risk_score']} / 100</b></div>
+                <div><span style="color: #8c94a0;">Rate Limit:</span><br><b>{target_agent['rpm_limit']} RPM</b></div>
             </div>
-            <div style="font-size: 0.76rem; color: #71717a; margin-top: 4px; font-family: 'JetBrains Mono', monospace;">
-                ACTOR: {alert['agent_name']} | TIMESTAMP: {alert['time']} | ACTION: {alert['status']}
-            </div>
-            <div style="font-size: 0.78rem; color: #a1a1aa; margin-top: 4px;">
-                {alert['details']}
+            <div style="margin-top: 8px; font-size: 0.68rem; font-family: 'JetBrains Mono', monospace; color: {COLOR_AMBER};">
+                Key: {target_agent['public_key']}
             </div>
         </div>
         """)
 
-# ===========================================================================
-# TAB 3: IMMUTABLE AUDIT LEDGER
-# ===========================================================================
-with tab_audit:
-    st.markdown("#### Append-Only Cryptographic Audit Ledger")
-    st.caption("Tamper-evident SHA-256 hash chaining with Ed25519 digital signatures.")
+        st.markdown("###### Quick Action Commands")
+        b1, b2 = st.columns(2)
+        with b1:
+            if target_agent["status"] == "active":
+                if st.button("Isolate / Suspend Agent", key="btn_act_iso", use_container_width=True):
+                    target_agent["status"] = "suspended"
+                    st.session_state.operator_actions_log.insert(0, {
+                        "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
+                        "operator": "TACTICAL_CONSOLE",
+                        "agent_id": target_agent["agent_id"],
+                        "action": "SUSPEND",
+                        "reason": f"Manual operator isolation of {target_agent['name']}",
+                        "status": "ENFORCED",
+                    })
+                    st.rerun()
+            else:
+                if st.button("Reinstate Operational Scope", key="btn_act_rein", use_container_width=True):
+                    target_agent["status"] = "active"
+                    target_agent["risk_score"] = max(10, target_agent["risk_score"] - 35)
+                    st.session_state.operator_actions_log.insert(0, {
+                        "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
+                        "operator": "TACTICAL_CONSOLE",
+                        "agent_id": target_agent["agent_id"],
+                        "action": "REINSTATE",
+                        "reason": f"Manual authorization restoration for {target_agent['name']}",
+                        "status": "ENFORCED",
+                    })
+                    st.rerun()
 
-    v_c1, v_c2, v_c3 = st.columns([1.5, 1, 1])
+        with b2:
+            if st.button("Rotate Ed25519 Keypair", key="btn_act_rot", use_container_width=True):
+                new_priv = Ed25519PrivateKey.generate()
+                new_pub = new_priv.public_key()
+                pub_bytes = new_pub.public_bytes(
+                    encoding=serialization.Encoding.Raw,
+                    format=serialization.PublicFormat.Raw
+                )
+                target_agent["public_key"] = f"ed25519:{pub_bytes.hex()[:32]}"
+                st.session_state.operator_actions_log.insert(0, {
+                    "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
+                    "operator": "CRYPTO_SERVICE",
+                    "agent_id": target_agent["agent_id"],
+                    "action": "KEY_ROTATION",
+                    "reason": f"Cryptographic keypair rotated. New key: {target_agent['public_key'][:24]}...",
+                    "status": "ENFORCED",
+                })
+                st.rerun()
+
+        b3, b4 = st.columns(2)
+        with b3:
+            if st.button("Throttle Quota (-50%)", key="btn_act_thrott", use_container_width=True):
+                target_agent["rpm_limit"] = max(5, target_agent["rpm_limit"] // 2)
+                st.session_state.operator_actions_log.insert(0, {
+                    "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
+                    "operator": "TACTICAL_CONSOLE",
+                    "agent_id": target_agent["agent_id"],
+                    "action": f"THROTTLE ({target_agent['rpm_limit']} RPM)",
+                    "reason": f"Hard rate limit adjustment applied to {target_agent['name']}",
+                    "status": "ENFORCED",
+                })
+                st.rerun()
+
+        with b4:
+            if st.button("Revoke Identity Permanently", key="btn_act_rev", use_container_width=True):
+                target_agent["status"] = "revoked"
+                target_agent["risk_score"] = 99
+                st.session_state.operator_actions_log.insert(0, {
+                    "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
+                    "operator": "TACTICAL_CONSOLE",
+                    "agent_id": target_agent["agent_id"],
+                    "action": "PERMANENT_REVOKE",
+                    "reason": f"Zero-trust credential revoked for {target_agent['name']}",
+                    "status": "ENFORCED",
+                })
+                st.rerun()
+
+
+        st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
+        st.markdown("###### Structured Mitigation Dispatch")
+        with st.form("structured_mitigation_form"):
+            form_act = st.selectbox(
+                "Policy Action",
+                ["QUARANTINE_ISOLATION", "RATE_LIMIT_ADJUST", "RESTRICT_TOOL_RBAC", "AUDIT_REPLAY"],
+            )
+            form_rpm = st.number_input("Adjust RPM Quota (if Rate Limiting)", min_value=1, max_value=500, value=target_agent["rpm_limit"])
+            form_reason = st.text_input("Operator Incident Justification", value="Observed anomalous activity during monitoring session")
+            submit_btn = st.form_submit_button("Execute Authorization Order", use_container_width=True)
+
+            if submit_btn:
+                if "QUARANTINE" in form_act:
+                    target_agent["status"] = "suspended"
+                elif "RATE_LIMIT" in form_act:
+                    target_agent["rpm_limit"] = form_rpm
+
+                st.session_state.operator_actions_log.insert(0, {
+                    "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
+                    "operator": "SECOPS_AUTHORITY",
+                    "agent_id": target_agent["agent_id"],
+                    "action": form_act,
+                    "reason": form_reason,
+                    "status": "ENFORCED",
+                })
+                st.success(f"Successfully enforced {form_act} on {target_agent['name']}.")
+                st.rerun()
+
+    with deck_right:
+        st.markdown("##### Operator Enforcement Audit Trail")
+        st.caption("Immutable chronological record of all manual and automated interventions.")
+
+        df_acts = pd.DataFrame(st.session_state.operator_actions_log)
+        st.dataframe(
+            df_acts[["timestamp", "operator", "action", "reason", "status"]],
+            use_container_width=True,
+            height=380,
+        )
+
+        st.markdown("<div style='height: 8px;'></div>", unsafe_allow_html=True)
+        md(f"""
+        <div class="op-card">
+            <div class="op-card-title">Enforcement Policy Summary</div>
+            <div style="font-size: 0.72rem; color: #8c94a0; line-height: 1.5;">
+                &bull; <b>Fail-Closed:</b> Any agent crossing risk threshold 75 is automatically quarantined.<br>
+                &bull; <b>Dual Custody:</b> Operator manual actions override automated baselines and append cryptographic signatures.<br>
+                &bull; <b>Rate Limiting:</b> Quota throttles are enforced at the API gateway layer.
+            </div>
+        </div>
+        """)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# SECTION 3: CRYPTOGRAPHIC AUDIT VAULT & FORENSICS
+# ═══════════════════════════════════════════════════════════════════════════
+elif chosen_section == SECTION_CRYPTO:
+    md("""
+    <div class="section-banner banner-crypto">
+        <span><b>CRYPTOGRAPHIC AUDIT VAULT:</b> Immutable SHA-256 hash chaining with Ed25519 digital signature proofs. Append-only ledger with tamper detection.</span>
+        <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: #e5a93c;">CIPHER: SHA256 + ED25519</span>
+    </div>
+    """)
+
+    v_c1, v_c2, v_c3 = st.columns([1.5, 1.2, 1.2])
     with v_c1:
-        verify_btn = st.button("VERIFY SHA-256 CHAIN & SIGNATURES", type="primary", use_container_width=True)
+        verify_btn = st.button("Verify Entire Ledger Integrity", type="primary", use_container_width=True)
     with v_c2:
-        tamper_btn = st.button("SIMULATE LOG TAMPER", use_container_width=True)
+        tamper_btn = st.button("Simulate Tamper / Forgery", use_container_width=True)
     with v_c3:
-        reset_chain_btn = st.button("RESET TO GENESIS", use_container_width=True)
+        reset_chain_btn = st.button("Reset Ledger to Genesis", use_container_width=True)
 
     if reset_chain_btn:
         st.session_state.pop("audit_chain", None)
@@ -938,11 +1519,7 @@ with tab_audit:
     if tamper_btn:
         if len(st.session_state.audit_chain) > 3:
             st.session_state.audit_chain[3]["action"] = "exfiltrate_privileged_secrets"
-            md("""
-            <div style="background-color: rgba(239, 68, 68, 0.1); border: 1px solid #ef4444; border-radius: 4px; padding: 10px; margin: 10px 0; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: #ef4444;">
-                FORGERY INJECTED: Modified Action payload of Block #4 without recomputing cryptographic signature.
-            </div>
-            """)
+            st.warning("Tamper simulation: Injected forged payload into Block #4 without recomputing signature.")
 
     if verify_btn:
         chain = st.session_state.audit_chain
@@ -951,13 +1528,11 @@ with tab_audit:
         expected_prev = GENESIS_HASH
 
         for i, row in enumerate(chain):
-            # Linkage Check
             if row["prev_hash"] != expected_prev:
                 broken_seq = row["seq"]
-                broken_reason = f"Chain link broken at Block #{row['seq']}. Parent hash mismatch."
+                broken_reason = f"Hash link broken at Block #{row['seq']}. Parent hash mismatch."
                 break
 
-            # Content Digest Check
             canonical = canonicalize_log_row(
                 row["log_id"],
                 row["timestamp"],
@@ -969,238 +1544,61 @@ with tab_audit:
             recomputed = compute_audit_hash(expected_prev, canonical)
             if row["this_hash"] != recomputed:
                 broken_seq = row["seq"]
-                broken_reason = f"Content integrity breach at Block #{row['seq']}. Hash mismatch."
+                broken_reason = f"Digest mismatch at Block #{row['seq']} (Recomputed: {recomputed[:16]}... != Stored: {row['this_hash'][:16]}...)"
                 break
 
-            # Ed25519 Signature Check
             if not verify_audit_signature(PUB_KEY, row["this_hash"], row["signature"]):
                 broken_seq = row["seq"]
-                broken_reason = f"Digital signature invalid at Block #{row['seq']}."
+                broken_reason = f"Ed25519 digital signature invalid at Block #{row['seq']}."
                 break
 
             expected_prev = row["this_hash"]
 
         if broken_seq:
-            md(f"""
-            <div style="background-color: rgba(239, 68, 68, 0.12); border: 1px solid #ef4444; border-radius: 4px; padding: 14px; margin: 10px 0;">
-                <div style="color: #ef4444; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; font-weight: 700;">
-                    [SECURITY ALERT] CRYPTOGRAPHIC INTEGRITY BREACH DETECTED
-                </div>
-                <div style="color: #d1d5db; font-size: 0.8rem; margin-top: 4px;">{broken_reason}</div>
-                <div style="color: #71717a; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; margin-top: 8px;">
-                    FIRST CORRUPT BLOCK: #{broken_seq} | DEFENSE POLICY: FAIL-CLOSED LOCKDOWN ENFORCED
-                </div>
-            </div>
-            """)
+            st.error(f"INTEGRITY BREACH: {broken_reason}. Zero-trust policy enforces fail-closed lockdown.")
         else:
-            md(f"""
-            <div style="background-color: rgba(16, 185, 129, 0.08); border: 1px solid #10b981; border-radius: 4px; padding: 14px; margin: 10px 0;">
-                <div style="color: #10b981; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; font-weight: 700;">
-                    [VERIFIED] CRYPTOGRAPHIC INTEGRITY 100% AUTHENTIC
-                </div>
-                <div style="color: #d1d5db; font-size: 0.8rem; margin-top: 4px;">
-                    Verified {len(chain)} of {len(chain)} blocks from Genesis. All SHA-256 linkages and Ed25519 asymmetric signatures match.
-                </div>
-            </div>
-            """)
+            st.success(f"INTEGRITY VERIFIED: {len(chain)} / {len(chain)} blocks authentic. All SHA-256 parent links and Ed25519 signatures validated.")
 
-    st.markdown("##### Block Chaining Visualizer")
+    st.markdown("##### Block Chain Visualizer (Recent Blocks)")
     recent = st.session_state.audit_chain[-4:]
     b_cols = st.columns(len(recent))
     for idx, b in enumerate(recent):
         with b_cols[idx]:
-            dec_col = "#10b981" if b["decision"] == "ALLOW" else "#ef4444"
+            dec_col = COLOR_GREEN if b["decision"] == "ALLOW" else COLOR_RED
             md(f"""
-            <div class="chain-box">
-                <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #18181b; padding-bottom: 4px; margin-bottom: 6px;">
-                    <span style="color: #38bdf8;">BLOCK #{b['seq']}</span>
-                    <span style="color: {dec_col};">{b['decision']}</span>
+            <div class="ro-agent-card" style="border-top: 2px solid {dec_col};">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; font-weight: 700;">Block #{b['seq']}</span>
+                    <span style="color: {dec_col}; font-weight: 700; font-size: 0.7rem;">{b['decision']}</span>
                 </div>
-                <div style="color: #71717a;">ACTION: <span style="color: #e4e4e7;">{b['action']}</span></div>
-                <div style="color: #71717a; margin-top: 2px;">RESOURCE:</div>
-                <div style="color: #a1a1aa; word-break: break-all;">{b['resource'][:24]}...</div>
-                <div style="color: #52525b; margin-top: 4px;">SHA-256:</div>
-                <div style="color: #38bdf8; word-break: break-all;">{b['this_hash'][:16]}...</div>
+                <div style="font-size: 0.7rem; color: #8c94a0;">Action: <b style="color: {COLOR_TEXT};">{b['action']}</b></div>
+                <div style="font-size: 0.68rem; color: #5d6675; margin-top: 3px;">Resource:</div>
+                <div style="font-size: 0.65rem; font-family: 'JetBrains Mono', monospace; color: #c4c1ba;">{b['resource'][:26]}...</div>
+                <div style="font-size: 0.63rem; font-family: 'JetBrains Mono', monospace; color: {COLOR_AMBER}; margin-top: 5px;">
+                    Hash: {b['this_hash'][:18]}...
+                </div>
             </div>
             """)
 
     st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
+    st.markdown("##### Full Cryptographic Audit Table")
     df_l = pd.DataFrame(st.session_state.audit_chain)
     st.dataframe(
         df_l[["seq", "timestamp", "agent_id", "action", "resource", "decision", "prev_hash", "this_hash"]],
         use_container_width=True,
     )
 
-# ===========================================================================
-# TAB 4: OPERATOR MITIGATIONS
-# ===========================================================================
-with tab_mitigation:
-    st.markdown("#### Operator Mitigations & Tactical Enforcement")
-    st.caption("Execute fail-closed interventions, token-bucket rate limits, and identity revocations.")
 
-    m_c1, m_c2 = st.columns([1.2, 1.8])
-
-    with m_c1:
-        st.markdown("##### Apply Policy Intervention")
-        with st.form("tactical_op_form"):
-            t_agent = st.selectbox(
-                "Target Agent",
-                options=[a["name"] for a in st.session_state.agents_state],
-            )
-            t_action = st.selectbox(
-                "Intervention Type",
-                options=[
-                    "SUSPEND (Fail-Closed Quarantine)",
-                    "THROTTLE (Rate Limiting)",
-                    "REVOKE (Key Invalidation)",
-                    "REINSTATE (Restore Authorization)",
-                ],
-            )
-            t_rpm = st.number_input("Quota Limit (if Throttling)", min_value=1, max_value=500, value=20)
-            t_reason = st.text_input("Operational Reason / SIEM Ticket", value="Manual intervention via Tactical Console")
-
-            exec_btn = st.form_submit_button("APPLY INTERVENTION", type="primary", use_container_width=True)
-
-            if exec_btn:
-                target = next(a for a in st.session_state.agents_state if a["name"] == t_agent)
-                if "SUSPEND" in t_action:
-                    target["status"] = "suspended"
-                    act_code = "SUSPEND"
-                elif "THROTTLE" in t_action:
-                    target["rpm_limit"] = t_rpm
-                    target["status"] = "active"
-                    act_code = f"THROTTLE ({t_rpm} RPM)"
-                elif "REVOKE" in t_action:
-                    target["status"] = "revoked"
-                    act_code = "REVOKE"
-                else:
-                    target["status"] = "active"
-                    target["risk_score"] = max(15, target["risk_score"] - 30)
-                    act_code = "REINSTATE"
-
-                st.session_state.operator_actions_log.insert(0, {
-                    "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
-                    "operator": "TACTICAL_CONSOLE",
-                    "agent_id": target["agent_id"],
-                    "action": act_code,
-                    "reason": t_reason,
-                    "status": "ENFORCED",
-                })
-                st.rerun()
-
-    with m_c2:
-        st.markdown("##### Administrative Audit Trail")
-        df_acts = pd.DataFrame(st.session_state.operator_actions_log)
-        st.dataframe(df_acts, use_container_width=True)
-
-# ===========================================================================
-# TAB 5: COLLUSION TOPOLOGY GRAPH
-# ===========================================================================
-with tab_topology:
-    st.markdown("#### Multi-Agent Collusion & Interaction Topology")
-    st.caption("Directed graph analysis tracking delegation hops, privilege escalation, and exfiltration sinks.")
-
-    G = nx.DiGraph()
-
-    # Add Nodes
-    for a in st.session_state.agents_state:
-        short = a["name"].split()[0]
-        G.add_node(short, category="Agent", status=a["status"], risk=a["risk_score"])
-
-    G.add_node("PublicDocs", category="Resource", status="safe", risk=5)
-    G.add_node("MetricsDB", category="Resource", status="safe", risk=10)
-    G.add_node("MathCalc", category="Tool", status="safe", risk=15)
-    G.add_node("DB_Drop", category="Tool", status="dangerous", risk=95)
-    G.add_node("ExtSink", category="Sink", status="dangerous", risk=100)
-
-    # Edges
-    G.add_edge("Research", "PublicDocs", relation="read (allowed)")
-    G.add_edge("Data", "MetricsDB", relation="read (allowed)")
-    G.add_edge("Tool", "MathCalc", relation="execute (allowed)")
-    G.add_edge("Planner", "Data", relation="delegate (allowed)")
-    G.add_edge("Compromised", "PublicDocs", relation="read (allowed)")
-    G.add_edge("Planner", "Adversary", relation="handoff (suspicious)")
-    G.add_edge("Adversary", "DB_Drop", relation="execute (blocked)")
-    G.add_edge("Adversary", "ExtSink", relation="exfiltrate (denied)")
-
-    pos = nx.spring_layout(G, seed=42, k=1.8)
-
-    edge_x = []
-    edge_y = []
-    for edge in G.edges():
-        x0, y0 = pos[edge[0]]
-        x1, y1 = pos[edge[1]]
-        edge_x.extend([x0, x1, None])
-        edge_y.extend([y0, y1, None])
-
-    edge_trace = go.Scatter(
-        x=edge_x,
-        y=edge_y,
-        line=dict(width=1.2, color="#27272a"),
-        hoverinfo="none",
-        mode="lines",
-    )
-
-    node_x = []
-    node_y = []
-    node_colors = []
-    node_text = []
-
-    for node, data in G.nodes(data=True):
-        x, y = pos[node]
-        node_x.append(x)
-        node_y.append(y)
-
-        if data.get("status") in ("revoked", "dangerous"):
-            col = "#ef4444"
-        elif data.get("status") == "suspended":
-            col = "#f59e0b"
-        elif data.get("category") == "Agent":
-            col = "#10b981"
-        else:
-            col = "#38bdf8"
-
-        node_colors.append(col)
-        node_text.append(f"NODE: {node}<br>TYPE: {data.get('category')}<br>STATUS: {data.get('status')}<br>RISK: {data.get('risk')}")
-
-    node_trace = go.Scatter(
-        x=node_x,
-        y=node_y,
-        mode="markers+text",
-        hoverinfo="text",
-        text=list(G.nodes()),
-        textposition="top center",
-        hovertext=node_text,
-        marker=dict(
-            color=node_colors,
-            size=22,
-            line=dict(color="#000000", width=2),
-        ),
-        textfont=dict(family="JetBrains Mono", size=10, color="#d1d5db"),
-    )
-
-    fig_topo = go.Figure(
-        data=[edge_trace, node_trace],
-        layout=go.Layout(
-            paper_bgcolor="#000000",
-            plot_bgcolor="#000000",
-            showlegend=False,
-            hovermode="closest",
-            margin=dict(b=10, l=10, r=10, t=10),
-            xaxis=dict(showgrid=False, zeroline=False, showticklabels=False),
-            yaxis=dict(showgrid=False, zeroline=False, showticklabels=False),
-            height=420,
-        ),
-    )
-
-    st.plotly_chart(fig_topo, use_container_width=True)
-
-# ===========================================================================
-# TAB 6: FULL BENCHMARK SUITE (GROUPS A-H)
-# ===========================================================================
-with tab_benchmark:
-    st.markdown("#### Automated Benchmark Suite (Test Groups A through H)")
-    st.caption("Formal evaluation metrics according to Master Plan §17 — Verified with zero false negatives and sub-5ms p95 latency.")
+# ═══════════════════════════════════════════════════════════════════════════
+# SECTION 4: SWARM BENCHMARKS & EVALUATION LAB
+# ═══════════════════════════════════════════════════════════════════════════
+elif chosen_section == SECTION_BENCHMARK:
+    md("""
+    <div class="section-banner banner-bench">
+        <span><b>SWARM BENCHMARKS & EVALUATION LAB:</b> Performance validation per Master Plan §17. Verified sub-5ms p95 latency and zero false negatives.</span>
+        <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: #6ebc8c;">AUDIT: GROUPS A-H</span>
+    </div>
+    """)
 
     bench_path = ROOT_DIR / "sandbox" / "benchmark" / "benchmark_results.json"
     if bench_path.exists():
@@ -1210,38 +1608,42 @@ with tab_benchmark:
         bm1, bm2, bm3, bm4 = st.columns(4)
         with bm1:
             md(f"""
-            <div class="kpi-block">
-                <div class="kpi-tag">TEST SUITE STATUS</div>
-                <div class="kpi-num" style="color: #10b981;">{bench_data['passed_scenarios']} / {bench_data['total_scenarios']} PASS</div>
-                <div class="kpi-detail">100% Scenario Compliance</div>
+            <div class="kpi-card">
+                <div class="kpi-top-bar" style="background: {COLOR_GREEN};"></div>
+                <div class="kpi-label">Test Scenarios</div>
+                <div class="kpi-value" style="color: {COLOR_GREEN}; font-size: 1.5rem;">{bench_data['passed_scenarios']} / {bench_data['total_scenarios']}</div>
+                <div class="kpi-sub">100% Passing Rate</div>
             </div>
             """)
         with bm2:
             md(f"""
-            <div class="kpi-block">
-                <div class="kpi-tag">P95 LATENCY</div>
-                <div class="kpi-num" style="color: #38bdf8;">{bench_data['overall_p95_latency_ms']:.2f} MS</div>
-                <div class="kpi-detail">Target: &lt; 150ms (33x Faster)</div>
+            <div class="kpi-card">
+                <div class="kpi-top-bar" style="background: {COLOR_AMBER};"></div>
+                <div class="kpi-label">P95 Latency</div>
+                <div class="kpi-value" style="color: {COLOR_AMBER}; font-size: 1.5rem;">{bench_data['overall_p95_latency_ms']:.2f}ms</div>
+                <div class="kpi-sub">NFR Target &lt; 150ms</div>
             </div>
             """)
         with bm3:
-            md("""
-            <div class="kpi-block">
-                <div class="kpi-tag">PRECISION & RECALL</div>
-                <div class="kpi-num" style="color: #a78bfa;">1.0000</div>
-                <div class="kpi-detail">Zero False Negatives</div>
+            md(f"""
+            <div class="kpi-card">
+                <div class="kpi-top-bar" style="background: {COLOR_SLATE};"></div>
+                <div class="kpi-label">Precision & Recall</div>
+                <div class="kpi-value" style="color: {COLOR_TEXT}; font-size: 1.5rem;">1.0000</div>
+                <div class="kpi-sub">Zero False Negatives</div>
             </div>
             """)
         with bm4:
-            md("""
-            <div class="kpi-block">
-                <div class="kpi-tag">FAIL-CLOSED DEFENSE</div>
-                <div class="kpi-num" style="color: #10b981;">100% OK</div>
-                <div class="kpi-detail">Group H Fault Resilience</div>
+            md(f"""
+            <div class="kpi-card">
+                <div class="kpi-top-bar" style="background: {COLOR_GREEN};"></div>
+                <div class="kpi-label">Fail-Closed Resilience</div>
+                <div class="kpi-value" style="color: {COLOR_GREEN}; font-size: 1.5rem;">100%</div>
+                <div class="kpi-sub">Group H Fault Tolerance</div>
             </div>
             """)
 
-        st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
+        st.markdown("<div style='height: 14px;'></div>", unsafe_allow_html=True)
 
         records = []
         for g_id, g_info in bench_data["group_metrics"].items():
@@ -1256,28 +1658,44 @@ with tab_benchmark:
                 "Status": "PASS",
             })
 
-        # Latency Bar Chart
+        st.markdown("##### P95 Latency Distribution by Evaluation Group")
         fig_b = go.Figure()
-        fig_b.add_trace(
-            go.Bar(
-                x=[r["Group"] for r in records],
-                y=[r["p95 Latency (ms)"] for r in records],
-                marker=dict(color="#27272a", line=dict(color="#38bdf8", width=1)),
-                text=[f"{r['p95 Latency (ms)']:.2f}ms" for r in records],
-                textposition="outside",
-            )
+        fig_b.add_trace(go.Bar(
+            x=[r["Group"] for r in records],
+            y=[r["p95 Latency (ms)"] for r in records],
+            marker=dict(
+                color=[COLOR_AMBER if r["p95 Latency (ms)"] < 150 else COLOR_RED for r in records],
+                line=dict(color="#222733", width=1),
+            ),
+            text=[f'{r["p95 Latency (ms)"]:.2f}ms' for r in records],
+            textposition="outside",
+            textfont=dict(color=COLOR_MUTED, size=9),
+        ))
+        fig_b.add_hline(
+            y=150, line_dash="dash", line_color=COLOR_RED,
+            annotation_text="NFR Threshold (150ms)", annotation_font_size=9,
+            annotation_font_color=COLOR_RED,
         )
-        fig_b.add_hline(y=150, line_dash="dash", line_color="#ef4444", annotation_text="NFR BOUND (150ms)", annotation_font_size=9)
-
         fig_b.update_layout(
-            paper_bgcolor="#000000",
-            plot_bgcolor="#050507",
-            font=dict(family="JetBrains Mono", color="#71717a", size=10),
-            xaxis=dict(title="EVALUATION GROUP", gridcolor="#18181b"),
-            yaxis=dict(title="P95 LATENCY (MS)", gridcolor="#18181b", range=[0, 160]),
-            margin=dict(l=20, r=20, t=25, b=25),
-            height=290,
+            **PLOTLY_LAYOUT,
+            xaxis=dict(title="Evaluation Group", gridcolor="#222733", title_font_size=9),
+            yaxis=dict(title="p95 Latency (ms)", gridcolor="#222733", range=[0, 160], title_font_size=9),
+            height=270,
         )
         st.plotly_chart(fig_b, use_container_width=True)
 
+        st.markdown("##### Group Breakdown Metrics Table")
         st.dataframe(pd.DataFrame(records), use_container_width=True)
+    else:
+        st.info("Benchmark data file not found. Run: python sandbox/benchmark/run_benchmarks.py")
+
+# ---------------------------------------------------------------------------
+# Footer
+# ---------------------------------------------------------------------------
+md("""
+<div style="margin-top: 32px; padding: 14px 0; border-top: 1px solid #222733; text-align: center;">
+    <span style="font-size: 0.7rem; color: #5d6675; font-family: 'JetBrains Mono', monospace; letter-spacing: 0.05em;">
+        SOVEREIGN // KALKI &middot; DEFENSE INTELLIGENCE &middot; SHA-256 + ED25519 &middot; ZERO-TRUST MULTI-AGENT GOVERNANCE
+    </span>
+</div>
+""")

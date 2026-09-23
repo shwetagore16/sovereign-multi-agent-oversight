@@ -2,47 +2,78 @@ version: "3.9"
 
 services:
   postgres:
-    image: postgres:16
+    image: postgres:16-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-sovereign}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
       POSTGRES_DB: ${POSTGRES_DB:-oversight}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sovereign}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sovereign} -d ${POSTGRES_DB:-oversight}"]
       interval: 5s
       timeout: 5s
       retries: 10
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2048M
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "512mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
 
   nats:
     image: nats:2-alpine
     command: ["-js"]
     ports:
-      - "4222:4222"
-      - "8222:8222"
+      - "127.0.0.1:4222:4222"
+      - "127.0.0.1:8222:8222"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8222/varz || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   opa:
     image: openpolicyagent/opa:latest
     command: ["run", "--server", "--addr=:8181"]
     ports:
-      - "8181:8181"
+      - "127.0.0.1:8181:8181"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8181/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   prometheus:
     image: prom/prometheus:latest
     volumes:
       - ./dashboard/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
 
   grafana:
     image: grafana/grafana:latest
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     volumes:
       - ./dashboard/grafana/provisioning:/etc/grafana/provisioning
       - ./dashboard/grafana/dashboards:/var/lib/grafana/dashboards
@@ -56,11 +87,12 @@ services:
     env_file: .env
     environment:
       - DATABASE_URL=postgresql://${POSTGRES_USER:-sovereign}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-oversight}
+      - POLICYIQ_ADMIN_API_KEY=${PRUTL_ADMIN_API_KEY:-sovereign-admin-key}
     depends_on:
       postgres:
         condition: service_healthy
     ports:
-      - "8002:8002"
+      - "127.0.0.1:8002:8002"
 
   prutl:
     build:
@@ -69,16 +101,19 @@ services:
     env_file: .env
     environment:
       - DATABASE_URL=postgresql://${POSTGRES_USER:-sovereign}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-oversight}
+      - REDIS_URL=redis://redis:6379/0
       - PRUTL_OPA_URL=http://opa:8181/v1/data/prutl/allow
       - PRUTL_NATS_URL=nats://nats:4222
       - PRUTL_POLICYIQ_URL=http://policyiq:8002/rules?status=active
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
       nats:
-        condition: service_started
+        condition: service_healthy
       opa:
-        condition: service_started
+        condition: service_healthy
     ports:
       - "8000:8000"
 
@@ -89,12 +124,24 @@ services:
     env_file: .env
     environment:
       - DATABASE_URL=postgresql://${POSTGRES_USER:-sovereign}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-oversight}
+      - REDIS_URL=redis://redis:6379/0
       - NATS_URL=nats://nats:4222
+      - PRUTL_NATS_URL=nats://nats:4222
+      - PRUTL_ADMIN_URL=http://prutl:8000
     depends_on:
-      - nats
-      - postgres
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
     ports:
       - "8001:8001"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8001/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   dashboard:
     build:

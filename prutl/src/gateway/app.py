@@ -72,6 +72,7 @@ from auth.jwt import (
     AgentNotFoundError as JwtAgentNotFoundError,
 )
 from gateway import events, opa, opa_client
+from gateway.replay import replay_guard
 from identity.registry import (
     AgentNotFoundError as RegistryAgentNotFoundError,
 )
@@ -421,6 +422,8 @@ async def authorize(
     request: AuthorizeRequest,
     background_tasks: BackgroundTasks,
     authorization: str | None = Header(default=None),
+    x_request_timestamp: float | None = Header(default=None, alias="X-Request-Timestamp"),
+    x_request_nonce: str | None = Header(default=None, alias="X-Request-Nonce"),
 ) -> AuthorizeResponse:
     """
     The endpoint agents call before acting (issue #14/#15).
@@ -434,6 +437,8 @@ async def authorize(
     branch (success, OPA unavailable, audit unavailable, inactive agent) after
     the response is built.
     """
+    replay_guard.validate(x_request_timestamp, x_request_nonce)
+
     try:
         agent = await run_in_threadpool(_authenticate, authorization)
     except AgentNotActiveError as exc:

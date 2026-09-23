@@ -30,7 +30,10 @@ from uuid import UUID
 
 import jwt
 from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from cryptography.hazmat.primitives.asymmetric.ed25519 import (
+    Ed25519PrivateKey,
+    Ed25519PublicKey,
+)
 from pydantic import BaseModel, ConfigDict, field_validator
 
 from identity import db
@@ -46,6 +49,7 @@ _HEX_CHARS = frozenset("0123456789abcdefABCDEF")
 ISSUER = "prutl"
 AUDIENCE = "sovereign-oversight"
 JWT_ALGORITHM = "HS256"
+ASYM_JWT_ALGORITHM = "EdDSA"
 JWT_DEFAULT_TTL_MINUTES = 15
 AUTH_CHALLENGE_PREFIX = "prutl-auth-v1:"
 DEFAULT_AUTH_CHALLENGE_TTL_SECONDS = 120
@@ -54,6 +58,8 @@ _MIN_SIGNING_KEY_BYTES = 32
 _JWT_KEY_ENV = "PRUTL_JWT_SIGNING_KEY"
 _JWT_TTL_ENV = "PRUTL_JWT_TTL_MINUTES"
 _AUTH_CHALLENGE_TTL_ENV = "PRUTL_AUTH_CHALLENGE_TTL_SECONDS"
+_ASYM_SIGNING_KEY_ENV = "PRUTL_JWT_ASYM_SIGNING_KEY_HEX"
+_ASYM_PUBLIC_KEY_ENV = "PRUTL_JWT_ASYM_PUBLIC_KEY_HEX"
 
 
 class AuthError(Exception):
@@ -173,6 +179,30 @@ def get_signing_key() -> str:
             f"{_JWT_KEY_ENV} must be at least {_MIN_SIGNING_KEY_BYTES} bytes for HS256."
         )
     return key
+
+
+def get_asym_signing_key() -> Ed25519PrivateKey:
+    """Returns the Ed25519 private key for asymmetric JWT signing."""
+    raw_hex = os.getenv(_ASYM_SIGNING_KEY_ENV, "")
+    if not raw_hex:
+        audit_hex = os.getenv("PRUTL_AUDIT_SIGNING_KEY_HEX", "")
+        if audit_hex and len(audit_hex) == 64:
+            return Ed25519PrivateKey.from_private_bytes(bytes.fromhex(audit_hex))
+        raise JWTConfigError(
+            f"Missing {_ASYM_SIGNING_KEY_ENV} environment variable needed for EdDSA signing."
+        )
+    raw = bytes.fromhex(raw_hex)
+    if len(raw) != 32:
+        raise JWTConfigError(f"{_ASYM_SIGNING_KEY_ENV} must be 64 hex characters (32 bytes).")
+    return Ed25519PrivateKey.from_private_bytes(raw)
+
+
+def get_asym_public_key() -> Ed25519PublicKey:
+    """Returns the Ed25519 public key for asymmetric JWT verification."""
+    pub_hex = os.getenv(_ASYM_PUBLIC_KEY_ENV, "")
+    if pub_hex and len(pub_hex) == 64:
+        return Ed25519PublicKey.from_public_bytes(bytes.fromhex(pub_hex))
+    return get_asym_signing_key().public_key()
 
 
 def get_token_ttl_minutes() -> int:
@@ -319,9 +349,67 @@ def issue_token(request: TokenRequest) -> TokenResponse:
     return TokenResponse(token=token, expires_at=exp_at)
 
 
+def issue_asymmetric_token(request: TokenRequest) -> TokenResponse:
+    """
+    Issues an RFC 8037 EdDSA (Ed25519) signed JWT token using PRUTL's private key.
+    Verifiers can validate this token using PRUTL's public key without possessing
+    the signing secret.
+    """
+    request = TokenRequest.model_validate(request)
+    signing_key = get_asym_signing_key()
+    agent = _lookup_agent(request.agent_id)
+    _require_active(agent)
+    _verify_agent_signature(agent.public_key, request.signature, request.challenge)
+
+    now = datetime.now(timezone.utc)
+    with _connection() as conn:
+        try:
+            cur = conn.execute(
+                "SELECT expires_at FROM auth_challenges "
+                "WHERE challenge = %s AND agent_id = %s",
+                (request.challenge, request.agent_id),
+            )
+            row = cur.fetchone()
+            if row is None:
+                raise AuthChallengeNotFoundError(
+                    "Token request rejected: challenge was never issued for this agent."
+                )
+            if row[0] <= now:
+                raise AuthChallengeExpiredError(
+                    "Token request rejected: challenge has expired."
+                )
+
+            cur = conn.execute(
+                "UPDATE auth_challenges SET used = TRUE "
+                "WHERE challenge = %s AND agent_id = %s AND used = FALSE "
+                "AND expires_at > %s RETURNING challenge",
+                (request.challenge, request.agent_id, now),
+            )
+            if cur.fetchone() is None:
+                raise AuthChallengeAlreadyUsedError(
+                    "Token request rejected: challenge was already used."
+                )
+            conn.commit()
+        except BaseException:
+            conn.rollback()
+            raise
+
+    exp_at = now + timedelta(minutes=get_token_ttl_minutes())
+    claims = {
+        "sub": str(request.agent_id),
+        "iss": ISSUER,
+        "aud": AUDIENCE,
+        "iat": int(now.timestamp()),
+        "exp": int(exp_at.timestamp()),
+    }
+    token = jwt.encode(claims, signing_key, algorithm=ASYM_JWT_ALGORITHM)
+    return TokenResponse(token=token, expires_at=exp_at)
+
+
 def verify_token(token: str) -> VerifiedToken:
     """
     FR-10: validates a JWT and the agent that issued it.
+    Supports both symmetric HS256 and asymmetric EdDSA (Ed25519) tokens.
 
     Stationary checks (no DB): signature, expiry (exp), issuer (iss="prutl"),
     audience (aud="sovereign-oversight"), required claims.
@@ -330,12 +418,24 @@ def verify_token(token: str) -> VerifiedToken:
     FR-9: the returned role is taken from that SAME fresh registry lookup, never
     from a token claim — a role change after issuance is reflected immediately.
     """
-    key = get_signing_key()
+    try:
+        header = jwt.get_unverified_header(token)
+        alg = header.get("alg", JWT_ALGORITHM)
+    except Exception:
+        alg = JWT_ALGORITHM
+
+    if alg == ASYM_JWT_ALGORITHM:
+        key = get_asym_public_key()
+        algorithms = [ASYM_JWT_ALGORITHM]
+    else:
+        key = get_signing_key()
+        algorithms = [JWT_ALGORITHM]
+
     try:
         claims = jwt.decode(
             token,
             key,
-            algorithms=[JWT_ALGORITHM],
+            algorithms=algorithms,
             issuer=ISSUER,
             audience=AUDIENCE,
             options={"require": ["sub", "iss", "aud", "iat", "exp"]},

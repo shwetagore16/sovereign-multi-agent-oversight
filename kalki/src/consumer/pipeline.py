@@ -62,6 +62,8 @@ class TelemetryPipeline:
             SequenceAnomalyDetector(),
             CollusionGraphDetector(),
         ]
+        self.processed_count: int = 0
+        self.anomaly_count: int = 0
 
     async def process_event(self, event: ActionEvent) -> PipelineResult:
         """
@@ -116,7 +118,9 @@ class TelemetryPipeline:
             processed_at=datetime.now(timezone.utc),
         )
 
+        self.processed_count += 1
         if assessment.tier in (RiskTier.HIGH, RiskTier.CRITICAL):
+            self.anomaly_count += 1
             logger.warning(
                 "ANOMALY DETECTED for agent %s: Score %0.1f (%s) - %s",
                 event.agent_id,

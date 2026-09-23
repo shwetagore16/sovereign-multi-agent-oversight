@@ -8,9 +8,11 @@ Maps risk tiers to mitigation responses:
 - ALERT    -> Log incident for human operator review
 """
 
+from collections import deque
 from datetime import datetime, timezone
 from enum import Enum
 import logging
+import threading
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 from pydantic import BaseModel, Field
@@ -45,11 +47,30 @@ class ResponseRecord(BaseModel):
 class ResponseEngine:
     """Dispatches automated enforcement actions based on risk tier."""
 
-    def __init__(self, admin_client: Optional[PrutlAdminClient] = None) -> None:
+    def __init__(
+        self,
+        admin_client: Optional[PrutlAdminClient] = None,
+        max_history: int = 1000,
+    ) -> None:
         self.client = admin_client or PrutlAdminClient()
-        self.history: List[ResponseRecord] = []
-        # Keep track of already executed actions per agent to prevent duplicate thrashing
+        self.history: deque[ResponseRecord] = deque(maxlen=max_history)
+        # Thread-safe status tracking to prevent duplicate mitigation thrashing
         self._active_status: Dict[UUID, ResponseActionType] = {}
+        self._lock = threading.Lock()
+
+    def sync_status(self, agent_id: UUID, status: ResponseActionType) -> None:
+        """Synchronizes status from external events or distributed store."""
+        with self._lock:
+            self._active_status[agent_id] = status
+
+    def clear_agent(self, agent_id: UUID) -> None:
+        """Clears mitigation status when an agent is reinstated."""
+        with self._lock:
+            self._active_status.pop(agent_id, None)
+
+    def get_status(self, agent_id: UUID) -> ResponseActionType:
+        with self._lock:
+            return self._active_status.get(agent_id, ResponseActionType.NONE)
 
     async def evaluate_and_respond(
         self,
@@ -65,7 +86,7 @@ class ResponseEngine:
         action_type = ResponseActionType.NONE
         details: Dict[str, Any] = {}
 
-        current_status = self._active_status.get(agent_id, ResponseActionType.NONE)
+        current_status = self.get_status(agent_id)
 
         # Do not repeat suspend/revoke if already executed for this agent
         if current_status == ResponseActionType.REVOKE:
@@ -77,18 +98,18 @@ class ResponseEngine:
             if tier == RiskTier.CRITICAL:
                 action_type = ResponseActionType.REVOKE
                 details = await self.client.revoke(agent_id)
-                self._active_status[agent_id] = ResponseActionType.REVOKE
+                self.sync_status(agent_id, ResponseActionType.REVOKE)
 
             elif tier == RiskTier.HIGH:
                 action_type = ResponseActionType.SUSPEND
                 details = await self.client.suspend(agent_id)
-                self._active_status[agent_id] = ResponseActionType.SUSPEND
+                self.sync_status(agent_id, ResponseActionType.SUSPEND)
 
             elif tier == RiskTier.MEDIUM:
                 action_type = ResponseActionType.THROTTLE
                 # Throttle to stricter RPM (e.g. 5 requests per minute)
                 details = await self.client.throttle(agent_id, requests_per_minute=5)
-                self._active_status[agent_id] = ResponseActionType.THROTTLE
+                self.sync_status(agent_id, ResponseActionType.THROTTLE)
 
             else:
                 return None

@@ -5,7 +5,7 @@ Maintains an in-process directed graph of agent-to-agent (A2A) and agent-to-tool
 interactions using NetworkX. Enables structural collusion analysis (two-hop handoffs).
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Set, Tuple
 from uuid import UUID
 
@@ -15,17 +15,35 @@ from shared.schemas.event import ActionEvent
 
 
 class CommunicationGraph:
-    """Tracks interaction topology between agents and resources/tools."""
+    """
+    Tracks interaction topology between agents and resources/tools.
+    Includes automated sliding-window edge eviction and capacity bounding
+    to prevent memory leaks.
+    """
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        retention_seconds: int = 3600,
+        max_edges: int = 50000,
+        max_nodes: int = 10000,
+    ) -> None:
         self.graph = nx.DiGraph()
+        self.retention_seconds = retention_seconds
+        self.max_edges = max_edges
+        self.max_nodes = max_nodes
+        self._event_count = 0
 
     def record_event(self, event: ActionEvent) -> None:
         """
         Updates graph topology based on the event:
         1. Agent -> Resource edge
         2. Agent -> Target Agent edge (if context/target_agent_id indicates A2A)
+        Automatically prunes stale interactions to bound memory.
         """
+        self._event_count += 1
+        if self._event_count % 500 == 0 or self.graph.number_of_edges() > self.max_edges:
+            self.prune_stale_edges(current_time=event.timestamp)
+
         source_node = f"agent:{event.agent_id}"
         self.graph.add_node(source_node, node_type="agent", agent_id=str(event.agent_id))
 
@@ -41,6 +59,43 @@ class CommunicationGraph:
         node_type = "tool" if "tool" in event.resource.lower() else "resource"
         self.graph.add_node(resource_node, node_type=node_type, resource=event.resource)
         self._update_edge(source_node, resource_node, action=event.action, timestamp=event.timestamp)
+
+    def prune_stale_edges(
+        self,
+        cutoff_seconds: Optional[int] = None,
+        current_time: Optional[datetime] = None,
+    ) -> int:
+        """
+        Evicts edges whose last interaction is older than the retention window.
+        Also cleans up orphaned nodes with degree zero.
+        """
+        now = current_time or datetime.now(timezone.utc)
+        retention = cutoff_seconds if cutoff_seconds is not None else self.retention_seconds
+        cutoff = now - timedelta(seconds=retention)
+
+        stale_edges = []
+        for u, v, data in self.graph.edges(data=True):
+            last_ts = data.get("last_timestamp")
+            if last_ts is not None and last_ts < cutoff:
+                stale_edges.append((u, v))
+
+        self.graph.remove_edges_from(stale_edges)
+
+        # Remove orphan nodes
+        orphan_nodes = [node for node in self.graph.nodes() if self.graph.degree(node) == 0]
+        self.graph.remove_nodes_from(orphan_nodes)
+
+        # If still exceeding max capacity, evict oldest edges
+        if self.graph.number_of_edges() > self.max_edges:
+            excess = self.graph.number_of_edges() - self.max_edges
+            sorted_edges = sorted(
+                self.graph.edges(data=True),
+                key=lambda e: e[2].get("last_timestamp", now),
+            )
+            to_remove = [(e[0], e[1]) for e in sorted_edges[:excess]]
+            self.graph.remove_edges_from(to_remove)
+
+        return len(stale_edges)
 
     def _update_edge(self, u: str, v: str, action: str, timestamp: datetime) -> None:
         if self.graph.has_edge(u, v):

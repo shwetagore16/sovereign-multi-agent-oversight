@@ -301,7 +301,7 @@ def test_valid_token_is_allowed(client, fake_db, opa):
     assert body["agent_id"] == str(agent_id)
     assert body["policy_id"] is None
     assert "timestamp" in body
-    datetime.fromisoformat(body["timestamp"])
+    datetime.fromisoformat(body["timestamp"].replace("Z", "+00:00"))
 
     assert len(opa["calls"]) == 1
     sent = opa["calls"][0]
