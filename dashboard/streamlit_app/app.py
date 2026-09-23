@@ -84,7 +84,8 @@ st.set_page_config(
 )
 
 def md(html_text: str):
-    st.markdown(textwrap.dedent(html_text), unsafe_allow_html=True)
+    clean_html = "\n".join(line.strip() for line in html_text.strip().splitlines())
+    st.markdown(clean_html, unsafe_allow_html=True)
 
 # ---------------------------------------------------------------------------
 # Design System — Option A: Enterprise SaaS Left Sidebar Navbar
