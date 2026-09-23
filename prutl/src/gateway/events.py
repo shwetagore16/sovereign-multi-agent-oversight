@@ -53,7 +53,7 @@ async def connect(url: str | None = None) -> None:
     """
     global _client
     try:
-        _client = await nats.connect(url or get_nats_url())
+        _client = await nats.connect(url or get_nats_url(), connect_timeout=1, max_reconnect_attempts=2)
     except Exception as exc:  # noqa: BLE001
         logger.warning("NATS connection failed (%s); decisions will not be published", exc)
         _client = None

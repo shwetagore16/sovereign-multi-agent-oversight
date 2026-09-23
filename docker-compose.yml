@@ -118,7 +118,7 @@ services:
       nats:
         condition: service_healthy
       opa:
-        condition: service_healthy
+        condition: service_started
     ports:
       - "8000:8000"
 

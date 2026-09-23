@@ -66,11 +66,12 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 )
 from cryptography.hazmat.primitives import serialization
 
-# Setup paths
-ROOT_DIR = Path(__file__).resolve().parents[2]
+# Setup paths safely across both Docker container (/app) and local repo environments
+_parents = Path(__file__).resolve().parents
+ROOT_DIR = _parents[2] if len(_parents) > 2 else Path(__file__).resolve().parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
-if str(ROOT_DIR / "prutl" / "src") not in sys.path:
+if (ROOT_DIR / "prutl" / "src").exists() and str(ROOT_DIR / "prutl" / "src") not in sys.path:
     sys.path.insert(0, str(ROOT_DIR / "prutl" / "src"))
 
 # ---------------------------------------------------------------------------

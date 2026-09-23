@@ -53,7 +53,18 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
+import sys
 from uuid import UUID
+
+# Ensure prutl/src and shared are in sys.path for direct execution
+_current_dir = Path(__file__).resolve().parent
+_src_dir = _current_dir.parent
+_prutl_dir = _src_dir.parent
+_repo_root = _prutl_dir.parent
+
+for p in [str(_src_dir), str(_prutl_dir), str(_repo_root / "shared"), str(_repo_root)]:
+    if p not in sys.path:
+        sys.path.insert(0, p)
 
 from dotenv import load_dotenv
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, status
