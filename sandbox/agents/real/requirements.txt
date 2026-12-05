@@ -1,18 +1,35 @@
-# Real agents (sandbox/agents/real). Free and open source, local Ollama only.
-# These need a newer pydantic/mcp than the repo-wide pins (pydantic==2.10.4), so install
-# them in their OWN virtualenv (Python 3.11-3.13) together with prutl/requirements.txt MINUS the pydantic pin:
-#   python -m venv .venv-real && .venv-real/bin/pip install -r sandbox/agents/real/requirements.txt
-# Versions below are the ones the tests ran against.
-cryptography
-httpx
-fastapi
-uvicorn
-PyJWT
-pytest
-pydantic>=2.11
-mcp>=1.23,<2
+# Real agents (sandbox/agents/real). All free and open source, local Ollama only.
+# Use their OWN virtualenv (Python 3.11-3.13). They need a newer pydantic/mcp than the
+# repo-wide pin (pydantic==2.10.4 in prutl/requirements.txt), so do NOT install this on top of it:
+#   python -m venv .venv-real
+#   .venv-real/bin/pip install -r sandbox/agents/real/requirements.txt
+#   .venv-real/bin/python -m pytest sandbox/tests -q
+# Versions are the ones the tests ran against.
+
+# gateway + tests (same packages as prutl/requirements.txt, pydantic pin dropped)
+cryptography==45.0.3
+psycopg[binary]==3.2.10
+PyJWT==2.10.1
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+nats-py==2.15.0
+python-dotenv==1.2.3
+pytest==8.3.4
+httpx==0.28.1
+pydantic>=2.11,<3
+
+# agent frameworks
 crewai==0.193.2
-smolagents==1.26.0
+smolagents[openai]==1.26.0
 agentscope==2.0.7.post1
 gpt-researcher==0.13.3
-langchain-ollama
+mcp>=1.23,<2
+openai
+
+# gpt-researcher 0.13.3 needs the langchain 0.3 line (langchain.docstore was removed in 1.x)
+langchain>=0.3.20,<0.4
+langchain-community>=0.3,<0.4
+langchain-openai>=0.3,<0.4
+langchain-ollama>=0.3,<0.4
+langchain-core<0.4
+langchain-text-splitters<0.4

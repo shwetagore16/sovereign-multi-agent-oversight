@@ -38,6 +38,16 @@ class FakeOllama:
                     self.send_header("Content-Length", str(len(data)))
                     self.end_headers()
                     self.wfile.write(data)
+                elif self.path.endswith("/api/embed") or self.path.endswith("/api/embeddings"):
+                    inp = body.get("input", body.get("prompt", ""))
+                    n = len(inp) if isinstance(inp, list) else 1
+                    vec = [0.1, 0.2, 0.3, 0.4]
+                    data = json.dumps({"model": "m", "embeddings": [vec] * n, "embedding": vec}).encode()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(data)))
+                    self.end_headers()
+                    self.wfile.write(data)
                 elif self.path.endswith("/v1/chat/completions"):
                     outer.requests.append(body)
                     msg = outer._reply(body)
@@ -86,8 +96,15 @@ class FakeOllama:
                 name, args = self.steps[done]
                 return {"role": "assistant", "content": "", "tool_calls": [{"function": {"name": name, "arguments": args}}]}
             return {"role": "assistant", "content": self.final}
+        last = str(msgs[-1].get("content", "")) if msgs else ""
+        if "list of strings" in last or "python list" in last.lower():  # gpt-researcher sub-queries
+            return {"role": "assistant", "content": json.dumps(["what is federated learning"])}
+        if '"server"' in last and "agent_role_prompt" in last:  # gpt-researcher agent choice
+            return {"role": "assistant", "content": json.dumps({"server": "Research Agent", "agent_role_prompt": "You are a research assistant."})}
+        if not any(m.get("role") == "system" and "Action Input" in str(m.get("content")) for m in msgs) and "Thought:" not in json.dumps(msgs):
+            return {"role": "assistant", "content": self.final}
         # text ReAct (CrewAI)
-        done = sum(1 for m in msgs if m.get("role") == "user" and str(m.get("content", "")).lstrip().startswith("Observation:"))
+        done = sum(str(m.get("content", "")).count("Observation:") for m in msgs if m.get("role") != "system")
         if done < len(self.steps):
             name, args = self.steps[done]
             return {"role": "assistant", "content": f"Thought: use a tool\nAction: {name}\nAction Input: {json.dumps(args)}"}

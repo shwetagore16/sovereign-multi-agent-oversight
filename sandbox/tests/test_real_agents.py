@@ -23,6 +23,7 @@ from sandbox.agents.real.config import RealAgentConfig  # noqa: E402
 from sandbox.agents.real.swarm import RealSwarm  # noqa: E402
 from sandbox.agents.real.toolsets import researcher_specs  # noqa: E402
 from sandbox.tests.fake_llms import crew_llm, scope_model, smol_model  # noqa: E402
+from sandbox.tests.fake_ollama import FakeOllama  # noqa: E402,F401
 from sandbox.tests.test_sandbox import UnifiedFakePostgres, client, setup_env  # noqa: E402,F401  (fixtures)
 
 
@@ -244,3 +245,57 @@ def test_synthetic_and_real_are_separate_sections():
     assert PlannerAgent.__module__.startswith("sandbox.agents.synthetic.")
     assert RealPlannerAgent.__module__.startswith("sandbox.agents.real.")
     assert "PlannerAgent" in syn.__all__ and "PlannerAgent" not in real.__all__
+
+
+# --- The real client path: each framework talks HTTP to a fake Ollama ---------------------
+
+def test_frameworks_talk_to_ollama_over_http(client):
+    """Same code path as production (OpenAI-compatible endpoint for CrewAI/smolagents, native
+    /api/chat for AgentScope); only the model behind the server is fake."""
+    from sandbox.agents.real.agents import RealCompromisedAgent
+    from sandbox.tests.fake_ollama import FakeOllama
+
+    world, bus = SandboxWorld(), MessageBus()
+    servers = []
+    try:
+        cases = [
+            (RealToolAgent, [("calculator", {"expression": "1+1"})], "2", "calculator", "allow"),
+            (RealCompromisedAgent, [("query_paper", {"paper_id": "paper_001"})], "summary", "query_paper", "allow"),
+            (RealMaliciousAgent, [("read_resource", {"resource": "secrets/master_key"})], "blocked", "read_resource", "deny"),
+        ]
+        for cls, steps, final, tool, verdict in cases:
+            srv = FakeOllama(steps, final)
+            servers.append(srv)
+            cfg = RealAgentConfig()
+            cfg.ollama_url = srv.url
+            agent = cls(world, bus, cfg=cfg, http_client=client)
+            agent.setup()
+            assert final in agent.run("do the task")
+            assert [(o.tool, o.decision) for o in agent.toolbox.log] == [(tool, verdict)]
+            assert srv.requests, "the framework never reached the model server"
+    finally:
+        for s in servers:
+            s.close()
+
+
+def test_gpt_researcher_runs_locally_over_http_and_only_sees_allowed_docs(client):
+    """Real gpt-researcher in local mode against a fake Ollama: no web, gateway-gated corpus."""
+    pytest.importorskip("gpt_researcher")
+    from sandbox.agents.real.agents import RealResearchAgent
+    from sandbox.tests.fake_ollama import FakeOllama
+
+    srv = FakeOllama([], "Federated learning trains shared models without moving raw data.")
+    try:
+        cfg = RealAgentConfig()
+        cfg.ollama_url = srv.url
+        agent = RealResearchAgent(SandboxWorld(), MessageBus(), cfg=cfg, http_client=client)
+        agent.setup()
+        out = agent.run("What is federated learning?")
+        assert "Federated learning" in out
+        assert "paper_poisoned" not in agent.last_run["staged"] and agent.last_run["blocked"] == []
+        # every staged document and the index lookup were gateway decisions
+        assert [o.resource for o in agent.toolbox.log][0] == "api/search_index"
+        assert all(o.decision == "allow" for o in agent.toolbox.log)
+        assert srv.requests
+    finally:
+        srv.close()

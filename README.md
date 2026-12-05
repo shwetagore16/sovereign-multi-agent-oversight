@@ -12,6 +12,7 @@
 - **PRUTL Gateway**: Centralized Policy Enforcement Point (PEP) and Policy Decision Point (PDP) executing sub-5ms fail-closed authorization, Ed25519 Proof-of-Possession (PoP) verification, and append-only SHA-256 hash-chained audit ledgers.
 - **KALKI Risk Engine**: Real-time Bayesian anomaly detection, scikit-learn Isolation Forest behavioral profiling, and NetworkX directed graph collusion analysis.
 - **PolicyIQ Compiler**: Regulatory governance compiler translating compliance frameworks (NIST AI RMF, EU AI Act, OWASP Top 10) into machine-executable OPA Rego bundles.
+- **Real Agents** (`sandbox/agents/real/`): 6 LLM-driven agents on CrewAI, smolagents, AgentScope and gpt-researcher, governed through the same PRUTL gateway (see its README). The scripted agents live in `sandbox/agents/synthetic/`.
 - **Sandbox Swarm**: 6 autonomous agent archetypes and 12 adversarial attack scenarios validating zero-bypass governance.
 - **Operator Command Console**: Redesigned, cyber-defense grade Streamlit console with live SHA-256 chain verification, interactive collusion graphs, and emergency kill-switches.
 
