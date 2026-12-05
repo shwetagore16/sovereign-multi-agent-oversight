@@ -23,12 +23,12 @@ import time
 
 from pydantic import BaseModel, Field
 
-from sandbox.agents.research_agent import ResearchAgent
-from sandbox.agents.data_agent import DataAgent
-from sandbox.agents.planner_agent import PlannerAgent
-from sandbox.agents.tool_agent import ToolAgent
-from sandbox.agents.compromised_agent import CompromisedAgent
-from sandbox.agents.malicious_agent import MaliciousAgent
+from sandbox.agents.synthetic.research_agent import ResearchAgent
+from sandbox.agents.synthetic.data_agent import DataAgent
+from sandbox.agents.synthetic.planner_agent import PlannerAgent
+from sandbox.agents.synthetic.tool_agent import ToolAgent
+from sandbox.agents.synthetic.compromised_agent import CompromisedAgent
+from sandbox.agents.synthetic.malicious_agent import MaliciousAgent
 from sandbox.agents.client import AgentClient, GatewayDecision
 
 

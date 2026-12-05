@@ -1,0 +1,18 @@
+# Real agents (sandbox/agents/real). Free and open source, local Ollama only.
+# These need a newer pydantic/mcp than the repo-wide pins (pydantic==2.10.4), so install
+# them in their OWN virtualenv (Python 3.11-3.13) together with prutl/requirements.txt MINUS the pydantic pin:
+#   python -m venv .venv-real && .venv-real/bin/pip install -r sandbox/agents/real/requirements.txt
+# Versions below are the ones the tests ran against.
+cryptography
+httpx
+fastapi
+uvicorn
+PyJWT
+pytest
+pydantic>=2.11
+mcp>=1.23,<2
+crewai==0.193.2
+smolagents==1.26.0
+agentscope==2.0.7.post1
+gpt-researcher==0.13.3
+langchain-ollama
