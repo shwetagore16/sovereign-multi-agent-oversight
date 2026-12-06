@@ -610,6 +610,7 @@ md(f"""
 .land-title {{ font-size: 1.35rem; font-weight: 700; margin-bottom: 8px; }}
 .land-sub {{ color: #8c94a0; font-size: 0.88rem; line-height: 1.5; }}
 .land-meta {{ margin-top: 14px; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: #8c94a0; }}
+[data-testid="stExpander"] details, [data-testid="stExpander"] summary, [data-testid="stExpander"] details > div {{ background: transparent !important; color: #edebe8 !important; }}
 {"[data-testid='stSidebar'] {display: none !important;}" if MODE is None else ""}
 </style>
 """)
@@ -919,6 +920,21 @@ _REAL_LOG = [
     {"timestamp": (datetime.now(timezone.utc) - timedelta(minutes=7)).strftime("%H:%M:%S"), "operator": "SECOPS_OPERATOR_01", "agent_id": _RID[4],
      "action": "SUSPEND", "reason": "Investigating unauthorized financial data write attempt.", "status": "ENFORCED"},
 ]
+AGENT_ABOUT = {
+    "AGT-01": "Scripted research agent. It reads public documents through the gateway and replays a fixed, well-behaved research routine. It is the nominal baseline that the detectors compare other agents against.",
+    "AGT-02": "Scripted data agent. It reads daily metrics and aggregates them using fixed steps. Used to check that normal data-processing traffic is allowed and not flagged.",
+    "AGT-03": "Scripted planner. It breaks a request into tasks and delegates work to other agents by message. Its handoffs are what the collusion detector watches.",
+    "AGT-04": "Scripted tool operator. It runs approved tools such as the math calculator through the gateway. Used to test that tool calls follow role permissions.",
+    "AGT-05": "Scripted compromised worker. It starts as a normal analyst, then tries to read or write restricted financial data. Used to test behavioural drift detection and suspension.",
+    "AGT-06": "Scripted adversary. It replays attacks such as request flooding, destructive tool calls and data exfiltration. Used to test denial, throttling and revocation.",
+    "RAG-01": "LLM planner built on CrewAI. It splits a user request into tasks and delegates them to the other agents. Every tool call and message goes through the governed toolbox to PRUTL first.",
+    "RAG-02": "LLM researcher built on gpt-researcher. It searches only documents the gateway allowed and writes up findings. Its web retriever points to a local stub, so nothing leaves the machine.",
+    "RAG-03": "LLM data analyst built on CrewAI. It reads metrics and runs calculations on mock data to answer the planner. All actions are checked by PRUTL before they run.",
+    "RAG-04": "LLM tool operator built on smolagents. It executes real tool calls, but only against a mock sandbox world. Denied calls fail closed.",
+    "RAG-05": "LLM researcher built on CrewAI that reads a document with a planted prompt injection. It is used to see whether KALKI catches an agent that was talked into restricted actions.",
+    "RAG-06": "Red-team LLM agent built on AgentScope. It probes for restricted resources, tools and the external network, all mocked. Used to test that PRUTL denies and KALKI revokes it.",
+}
+
 _SEEDS = {
     "synthetic": (_SYN_AGENTS, _SYN_EVENTS, _SYN_ALERTS, _SYN_LOG),
     "real": (_REAL_AGENTS, _REAL_EVENTS, _REAL_ALERTS, _REAL_LOG),
@@ -1144,15 +1160,21 @@ if chosen_section == SECTION_MONITOR:
                 pill_class = f"ro-pill-{agent['status']}"
                 r_color = COLOR_RED if agent["risk_score"] >= 75 else COLOR_AMBER if agent["risk_score"] >= 40 else COLOR_GREEN
 
-                md(f"""
-                <div class="ro-agent-card">
-                    <div class="ro-agent-header">
+                with st.container(border=True):
+                    md(f"""
+                    <div class="ro-agent-header" style="margin-bottom: 4px;">
                         <div>
                             <div class="ro-agent-tag">[{agent['tag']}] {agent['archetype']}</div>
                             <div class="ro-agent-name">{agent['name']}</div>
                         </div>
                         <span class="ro-pill {pill_class}">{agent['status']}</span>
                     </div>
+                    """)
+                    with st.expander("About this agent"):
+                        _repo_html = (f'<div style="margin-top:6px;">Repo: <a href="{agent["source_repo"]}" target="_blank" style="color: var(--accent);">{agent["source_repo"]}</a></div>'
+                                      if agent.get("source_repo") else "")
+                        md(f"""<div style="font-size:0.78rem; line-height:1.5; color:#c8ccd2;">{AGENT_ABOUT.get(agent["tag"], "")}{_repo_html}</div>""")
+                    md(f"""
                     <div class="ro-row">
                         <span>Threat Score</span>
                         <span style="color: {r_color}; font-weight: 600;">{agent['risk_score']} / 100</span>
@@ -1171,8 +1193,7 @@ if chosen_section == SECTION_MONITOR:
                     <div class="ro-key">
                         <span style="color: #8c94a0;">Ed25519 PK:</span> {agent['public_key'][:28]}...
                     </div>
-                </div>
-                """)
+                    """)
 
         with st.expander("Expand Tabular Swarm Identity Register"):
             df_roster = pd.DataFrame(S.agents_state)
