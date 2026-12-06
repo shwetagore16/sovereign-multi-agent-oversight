@@ -53,8 +53,10 @@ event records, (3) synthetic and real stay separate and the synthetic suite is u
 
 ## Dashboard
 
-`python -m streamlit run dashboard/streamlit_app/app.py` opens the console. The sidebar has two
-separate sections, "Real Agents (LLM)" (blue badges, framework and source repo shown) and
-"Synthetic Agents (scripted)" (amber badges). Both show PolicyIQ, PRUTL and KALKI as the shared
-governance stack and have the same controls. The cards show seeded status and scores, and the
-buttons change console state; they are not wired to a live gateway feed yet.
+`python -m streamlit run dashboard/streamlit_app/app.py` opens a landing page with two cards, Real Agents
+(red accent) and Synthetic Agents (blue accent). Each card opens a full dashboard for that type only:
+Surveillance & Telemetry, Operator Control Deck, Cryptographic Audit Vault and Benchmarks & Lab, each with
+its own agents, ledger, alerts and operator log. "Switch agent type" in the sidebar goes back.
+Both types are governed by the same PolicyIQ, PRUTL and KALKI (same roles and resource names).
+Status and scores in the dashboard are seeded demo data and the buttons change console state only.
+The Real Benchmarks page reads `sandbox/benchmark/real_agents_results.json` (offline tests, fake LLM).

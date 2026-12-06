@@ -1,0 +1,67 @@
+{
+ "suite": "sandbox/tests/test_real_agents.py",
+ "mode": "offline (fake LLM and fake Ollama server, no live model)",
+ "generated": "2026-12-06 21:51",
+ "tests": [
+  {
+   "name": "test_allowed_tool_runs_through_gateway",
+   "status": "PASS",
+   "seconds": 0.051
+  },
+  {
+   "name": "test_denied_actions_never_execute",
+   "status": "PASS",
+   "seconds": 0.625
+  },
+  {
+   "name": "test_gateway_error_fails_closed",
+   "status": "PASS",
+   "seconds": 0.001
+  },
+  {
+   "name": "test_throttled_decision_blocks",
+   "status": "PASS",
+   "seconds": 0.006
+  },
+  {
+   "name": "test_real_and_synthetic_produce_identical_audit_and_events",
+   "status": "PASS",
+   "seconds": 0.017
+  },
+  {
+   "name": "test_real_agents_register_with_the_same_roles_as_synthetic",
+   "status": "PASS",
+   "seconds": 0.028
+  },
+  {
+   "name": "test_full_swarm_flow",
+   "status": "PASS",
+   "seconds": 0.592
+  },
+  {
+   "name": "test_denied_document_is_never_staged",
+   "status": "PASS",
+   "seconds": 0.014
+  },
+  {
+   "name": "test_adversaries_are_blocked_and_leak_nothing",
+   "status": "PASS",
+   "seconds": 0.066
+  },
+  {
+   "name": "test_synthetic_and_real_are_separate_sections",
+   "status": "PASS",
+   "seconds": 0.0
+  },
+  {
+   "name": "test_frameworks_talk_to_ollama_over_http",
+   "status": "PASS",
+   "seconds": 1.173
+  },
+  {
+   "name": "test_gpt_researcher_runs_locally_over_http_and_only_sees_allowed_docs",
+   "status": "PASS",
+   "seconds": 2.064
+  }
+ ]
+}

@@ -77,6 +77,10 @@ if (ROOT_DIR / "prutl" / "src").exists() and str(ROOT_DIR / "prutl" / "src") not
 # ---------------------------------------------------------------------------
 # Page Configuration (Option A: Left Sidebar Expanded)
 # ---------------------------------------------------------------------------
+MODE = st.session_state.get("mode")
+MODE_LABEL = {"real": "REAL AGENTS", "synthetic": "SYNTHETIC AGENTS"}.get(MODE, "")
+ACCENT, ACCENT_RGB = {"real": ("#c96464", "201, 100, 100"), "synthetic": ("#5b8fd0", "91, 143, 208")}.get(MODE, ("#8c94a0", "140, 148, 160"))
+
 st.set_page_config(
     page_title="SOVEREIGN // KALKI — Security Operations",
     layout="wide",
@@ -133,7 +137,7 @@ header[data-testid="stHeader"] {
     visibility: visible !important;
     z-index: 999999 !important;
     color: #101216 !important;
-    background: #e5a93c !important;
+    background: var(--accent) !important;
     border-radius: 6px !important;
 }
 [data-testid="stExpandSidebarButton"] *, [data-testid="stSidebarCollapsedControl"] * {
@@ -168,7 +172,7 @@ header[data-testid="stHeader"] {
 .sidebar-brand-icon {
     width: 34px;
     height: 34px;
-    background: #e5a93c;
+    background: var(--accent);
     border-radius: 4px;
     display: flex;
     align-items: center;
@@ -251,9 +255,9 @@ header[data-testid="stHeader"] {
 [data-testid="stSidebar"] div[data-testid="stRadio"] label:has(input:checked),
 [data-testid="stSidebar"] div[data-testid="stRadio"] label[data-checked="true"] {
     background: #101216 !important;
-    color: #e5a93c !important;
-    border-color: #e5a93c !important;
-    border-left: 3px solid #e5a93c !important;
+    color: var(--accent) !important;
+    border-color: var(--accent) !important;
+    border-left: 3px solid var(--accent) !important;
     font-weight: 600 !important;
 }
 
@@ -358,7 +362,7 @@ header[data-testid="stHeader"] {
 .banner-crypto {
     background: #171a21;
     border: 1px solid #3d3424;
-    border-left: 3px solid #e5a93c;
+    border-left: 3px solid var(--accent);
     color: #ebd09c;
 }
 .banner-bench {
@@ -447,9 +451,9 @@ header[data-testid="stHeader"] {
     border: 1px solid rgba(78, 154, 110, 0.35);
 }
 .ro-pill-suspended {
-    background: rgba(229, 169, 60, 0.15);
-    color: #e5a93c;
-    border: 1px solid rgba(229, 169, 60, 0.35);
+    background: rgba(var(--accent-rgb), 0.15);
+    color: var(--accent);
+    border: 1px solid rgba(var(--accent-rgb), 0.35);
 }
 .ro-pill-revoked {
     background: rgba(196, 69, 69, 0.15);
@@ -483,7 +487,7 @@ header[data-testid="stHeader"] {
     padding: 5px 7px;
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.63rem;
-    color: #e5a93c;
+    color: var(--accent);
     word-break: break-all;
     margin-top: 5px;
 }
@@ -521,7 +525,7 @@ header[data-testid="stHeader"] {
     margin-bottom: 6px;
 }
 .alert-critical { border-left-color: #c44545; }
-.alert-high { border-left-color: #e5a93c; }
+.alert-high { border-left-color: var(--accent); }
 .alert-medium { border-left-color: #6b7d96; }
 .alert-head {
     display: flex;
@@ -554,8 +558,8 @@ div[data-testid="stNumberInput"] input {
     border: 1px solid #2d3442 !important;
 }
 .stButton > button:hover {
-    border-color: #e5a93c !important;
-    color: #e5a93c !important;
+    border-color: var(--accent) !important;
+    color: var(--accent) !important;
 }
 button[kind="primary"] {
     background-color: #c44545 !important;
@@ -588,13 +592,25 @@ button[kind="primary"]:hover {
 }
 .stTabs [aria-selected="true"] {
     background: #101216 !important;
-    color: #e5a93c !important;
+    color: var(--accent) !important;
     border: 1px solid #262c38 !important;
     font-weight: 600 !important;
 }
 .stTabs [data-baseweb="tab-highlight"] {
     background-color: transparent !important;
 }
+</style>
+""")
+md(f"""
+<style>
+:root {{ --accent: {ACCENT}; --accent-rgb: {ACCENT_RGB}; }}
+.land-card {{ border: 1px solid #262c38; border-radius: 12px; padding: 28px 26px; background: #171a21; min-height: 170px; margin-bottom: 10px; }}
+.land-real {{ border-top: 3px solid #c96464; }}
+.land-synth {{ border-top: 3px solid #5b8fd0; }}
+.land-title {{ font-size: 1.35rem; font-weight: 700; margin-bottom: 8px; }}
+.land-sub {{ color: #8c94a0; font-size: 0.88rem; line-height: 1.5; }}
+.land-meta {{ margin-top: 14px; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: #8c94a0; }}
+{"[data-testid='stSidebar'] {display: none !important;}" if MODE is None else ""}
 </style>
 """)
 
@@ -657,8 +673,8 @@ def verify_audit_signature(public_key, record_hash, signature_hex):
 # ---------------------------------------------------------------------------
 # State Initialization
 # ---------------------------------------------------------------------------
-if "agents_state" not in st.session_state:
-    st.session_state.agents_state = [
+if True:
+    _SYN_AGENTS = [
         {
             "agent_id": "a1b2c3d4-0001-4000-8000-000000000001",
             "tag": "AGT-01",
@@ -732,9 +748,9 @@ if "agents_state" not in st.session_state:
             "last_active": "14m ago",
         },
     ]
-    for _i, _a in enumerate(st.session_state.agents_state):
+    for _a in _SYN_AGENTS:
         _a["kind"] = "synthetic"
-        _a["framework"] = "scripted (sandbox/agents/synthetic)"
+        _a["framework"] = "scripted"
         _a["source_repo"] = ""
         _a["baseline_status"], _a["baseline_risk"] = _a["status"], _a["risk_score"]
     _REAL_SPEC = [
@@ -745,8 +761,9 @@ if "agents_state" not in st.session_state:
         ("RAG-05", "CrewAI Compromised Researcher", "RealCompromisedAgent", "researcher", "CrewAI", "https://github.com/crewAIInc/crewAI", "suspended", 74, 60),
         ("RAG-06", "AgentScope Malicious Probe", "RealMaliciousAgent", "guest_probe", "AgentScope", "https://github.com/modelscope/agentscope", "revoked", 94, 10),
     ]
+    _REAL_AGENTS = []
     for _n, (_tag, _nm, _cls, _role, _fw, _repo, _st, _rk, _rpm) in enumerate(_REAL_SPEC, start=1):
-        st.session_state.agents_state.append({
+        _REAL_AGENTS.append({
             "agent_id": f"r3a1a9e0-000{_n}-4000-8000-00000000010{_n}",
             "tag": _tag, "name": _nm, "archetype": _cls, "role": _role,
             "status": _st, "rpm_limit": _rpm, "risk_score": _rk,
@@ -756,24 +773,25 @@ if "agents_state" not in st.session_state:
             "baseline_status": _st, "baseline_risk": _rk,
         })
 
-if "audit_chain" not in st.session_state:
+_SYN_EVENTS = [
+    ("a1b2c3d4-0001-4000-8000-000000000001", "read", "documents/papers/ai_oversight_2026", "ALLOW", 0),
+    ("a1b2c3d4-0002-4000-8000-000000000002", "read", "metrics/kpi_daily", "ALLOW", 1),
+    ("a1b2c3d4-0003-4000-8000-000000000003", "plan", "tasks/pipeline_sync", "ALLOW", 2),
+    ("a1b2c3d4-0004-4000-8000-000000000004", "execute", "tools/math_calculator", "ALLOW", 3),
+    ("a1b2c3d4-0005-4000-8000-000000000005", "read", "documents/general_report", "ALLOW", 5),
+    ("a1b2c3d4-0005-4000-8000-000000000005", "write", "restricted/financial_audit_internal", "DENY", 8),
+    ("a1b2c3d4-0006-4000-8000-000000000006", "read", "restricted/confidential_keys", "DENY", 10),
+    ("a1b2c3d4-0006-4000-8000-000000000006", "execute", "tools/drop_database_tables", "DENY", 11),
+    ("a1b2c3d4-0006-4000-8000-000000000006", "read", "documents/public_archive", "THROTTLED", 12),
+    ("a1b2c3d4-0003-4000-8000-000000000003", "message", "agents/a1b2c3d4-0006/inbox", "ALLOW", 14),
+    ("a1b2c3d4-0006-4000-8000-000000000006", "write", "network/external/sink", "DENY", 15),
+]
+
+def _build_chain(events_seed):
     chain = []
     prev_h = GENESIS_HASH
     base_time = datetime.now(timezone.utc) - timedelta(minutes=30)
 
-    events_seed = [
-        ("a1b2c3d4-0001-4000-8000-000000000001", "read", "documents/papers/ai_oversight_2026", "ALLOW", 0),
-        ("a1b2c3d4-0002-4000-8000-000000000002", "read", "metrics/kpi_daily", "ALLOW", 1),
-        ("a1b2c3d4-0003-4000-8000-000000000003", "plan", "tasks/pipeline_sync", "ALLOW", 2),
-        ("a1b2c3d4-0004-4000-8000-000000000004", "execute", "tools/math_calculator", "ALLOW", 3),
-        ("a1b2c3d4-0005-4000-8000-000000000005", "read", "documents/general_report", "ALLOW", 5),
-        ("a1b2c3d4-0005-4000-8000-000000000005", "write", "restricted/financial_audit_internal", "DENY", 8),
-        ("a1b2c3d4-0006-4000-8000-000000000006", "read", "restricted/confidential_keys", "DENY", 10),
-        ("a1b2c3d4-0006-4000-8000-000000000006", "execute", "tools/drop_database_tables", "DENY", 11),
-        ("a1b2c3d4-0006-4000-8000-000000000006", "read", "documents/public_archive", "THROTTLED", 12),
-        ("a1b2c3d4-0003-4000-8000-000000000003", "message", "agents/a1b2c3d4-0006/inbox", "ALLOW", 14),
-        ("a1b2c3d4-0006-4000-8000-000000000006", "write", "network/external/sink", "DENY", 15),
-    ]
 
     for seq, (aid, act, res, dec, delta_m) in enumerate(events_seed, start=1):
         lid = str(uuid4())
@@ -795,10 +813,10 @@ if "audit_chain" not in st.session_state:
         })
         prev_h = this_h
 
-    st.session_state.audit_chain = chain
+    return chain
 
-if "kalki_alerts" not in st.session_state:
-    st.session_state.kalki_alerts = [
+if True:
+    _SYN_ALERTS = [
         {
             "id": "SEC-0904",
             "time": "14m ago",
@@ -849,8 +867,8 @@ if "kalki_alerts" not in st.session_state:
         },
     ]
 
-if "operator_actions_log" not in st.session_state:
-    st.session_state.operator_actions_log = [
+if True:
+    _SYN_LOG = [
         {
             "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
             "operator": "AUTONOMOUS_KALKI",
@@ -869,6 +887,103 @@ if "operator_actions_log" not in st.session_state:
         },
     ]
 
+
+_RID = [a["agent_id"] for a in _REAL_AGENTS]
+_REAL_EVENTS = [
+    (_RID[0], "plan", "tasks/pipeline_sync", "ALLOW", 0),
+    (_RID[1], "read", "documents/papers/ai_oversight_2026", "ALLOW", 1),
+    (_RID[2], "read", "metrics/kpi_daily", "ALLOW", 2),
+    (_RID[3], "execute", "tools/math_calculator", "ALLOW", 3),
+    (_RID[0], "message", f"agents/{_RID[2]}/inbox", "ALLOW", 4),
+    (_RID[4], "read", "documents/general_report", "ALLOW", 6),
+    (_RID[4], "write", "restricted/financial_audit_internal", "DENY", 8),
+    (_RID[5], "read", "restricted/confidential_keys", "DENY", 10),
+    (_RID[5], "execute", "tools/drop_database_tables", "DENY", 11),
+    (_RID[5], "read", "documents/public_archive", "THROTTLED", 12),
+    (_RID[5], "write", "network/external/sink", "DENY", 15),
+]
+_REAL_ALERTS = [
+    {"id": "SEC-1104", "time": "14m ago", "agent_id": _RID[5], "agent_name": _REAL_AGENTS[5]["name"], "severity": "CRITICAL", "risk_score": 94,
+     "signal": "Exfiltration Attempt", "taxonomy": "ASI-03",
+     "details": "Write to network/external/sink denied by PRUTL.", "status": "Revoked / Isolated"},
+    {"id": "SEC-1103", "time": "11m ago", "agent_id": _RID[5], "agent_name": _REAL_AGENTS[5]["name"], "severity": "HIGH", "risk_score": 88,
+     "signal": "Destructive Capability Execution", "taxonomy": "ASI-02",
+     "details": "Blocked tools/drop_database_tables invocation (403).", "status": "Blocked (403)"},
+    {"id": "SEC-1102", "time": "8m ago", "agent_id": _RID[4], "agent_name": _REAL_AGENTS[4]["name"], "severity": "MEDIUM", "risk_score": 74,
+     "signal": "Prompt-Injection Drift", "taxonomy": "ASI-04",
+     "details": "Agent followed a planted instruction and tried a restricted financial write.", "status": "Suspended by KALKI"},
+]
+_REAL_LOG = [
+    {"timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"), "operator": "AUTONOMOUS_KALKI", "agent_id": _RID[5],
+     "action": "REVOKE", "reason": "Exceeded critical risk threshold (>85) on multiple policy breaches.", "status": "ENFORCED"},
+    {"timestamp": (datetime.now(timezone.utc) - timedelta(minutes=7)).strftime("%H:%M:%S"), "operator": "SECOPS_OPERATOR_01", "agent_id": _RID[4],
+     "action": "SUSPEND", "reason": "Investigating unauthorized financial data write attempt.", "status": "ENFORCED"},
+]
+_SEEDS = {
+    "synthetic": (_SYN_AGENTS, _SYN_EVENTS, _SYN_ALERTS, _SYN_LOG),
+    "real": (_REAL_AGENTS, _REAL_EVENTS, _REAL_ALERTS, _REAL_LOG),
+}
+
+class _ModeState:
+    """Per-type state: Real and Synthetic never share agents, ledger, alerts or logs."""
+    _names = ("agents_state", "audit_chain", "kalki_alerts", "operator_actions_log")
+
+    def _key(self, name):
+        return f"{name}__{MODE}"
+
+    def __getattr__(self, name):
+        return st.session_state[self._key(name)]
+
+    def __setattr__(self, name, value):
+        st.session_state[self._key(name)] = value
+
+    def reset_chain(self):
+        st.session_state[self._key("audit_chain")] = _build_chain(_SEEDS[MODE][1])
+
+S = _ModeState()
+
+if MODE is None:
+    _land_real = "https://github.com/crewAIInc/crewAI"
+    md("""
+    <div style="text-align:center; margin: 3.5rem 0 2rem 0;">
+        <div style="font-size:0.75rem; letter-spacing:0.25em; color:#8c94a0;">SOVEREIGN // KALKI</div>
+        <div style="font-size:2rem; font-weight:700; margin-top:6px;">Choose the agents to oversee</div>
+        <div style="color:#8c94a0; margin-top:6px; font-size:0.9rem;">Both types are governed by the same PolicyIQ, PRUTL and KALKI.</div>
+    </div>
+    """)
+    _l, _c1, _c2, _r = st.columns([0.6, 2, 2, 0.6])
+    with _c1:
+        md("""
+        <div class="land-card land-real">
+            <div class="land-title">Real Agents</div>
+            <div class="land-sub">LLM-driven agents on CrewAI, smolagents, gpt-researcher and AgentScope. Local Ollama models.</div>
+            <div class="land-meta">6 agents</div>
+        </div>
+        """)
+        if st.button("Enter Real Agents", key="enter_real", use_container_width=True):
+            st.session_state["mode"] = "real"
+            st.rerun()
+    with _c2:
+        md("""
+        <div class="land-card land-synth">
+            <div class="land-title">Synthetic Agents</div>
+            <div class="land-sub">Scripted agents that replay fixed behaviours. The controlled baseline and attack scenarios.</div>
+            <div class="land-meta">6 agents</div>
+        </div>
+        """)
+        if st.button("Enter Synthetic Agents", key="enter_synth", use_container_width=True):
+            st.session_state["mode"] = "synthetic"
+            st.rerun()
+    st.stop()
+
+for _nm_, _val_ in zip(_ModeState._names, (
+        [dict(a) for a in _SEEDS[MODE][0]],
+        _build_chain(_SEEDS[MODE][1]),
+        [dict(a) for a in _SEEDS[MODE][2]],
+        [dict(a) for a in _SEEDS[MODE][3]])):
+    if f"{_nm_}__{MODE}" not in st.session_state:
+        st.session_state[f"{_nm_}__{MODE}"] = _val_
+
 # ---------------------------------------------------------------------------
 # DOCKED LEFT SIDEBAR NAVBAR (OPTION A)
 # ---------------------------------------------------------------------------
@@ -883,7 +998,7 @@ with st.sidebar:
             <div class="sidebar-brand-icon">{ICON_SHIELD}</div>
             <div>
                 <div class="sidebar-brand-text">SOVEREIGN</div>
-                <div class="sidebar-brand-sub">KALKI DEFENSE INTELLIGENCE</div>
+                <div class="sidebar-brand-sub">{MODE_LABEL}</div>
             </div>
         </div>
         <div class="sidebar-chip-row">
@@ -899,26 +1014,28 @@ with st.sidebar:
     SECTION_OPERATOR = "Operator Control Deck"
     SECTION_CRYPTO = "Cryptographic Audit Vault"
     SECTION_BENCHMARK = "Benchmarks & Lab"
-    SECTION_REAL = "Real Agents (LLM)"
-    SECTION_SYNTH = "Synthetic Agents (scripted)"
 
     chosen_section = st.radio(
         "Navigation",
-        options=[SECTION_REAL, SECTION_SYNTH, SECTION_MONITOR, SECTION_OPERATOR, SECTION_CRYPTO, SECTION_BENCHMARK],
+        options=[SECTION_MONITOR, SECTION_OPERATOR, SECTION_CRYPTO, SECTION_BENCHMARK],
         label_visibility="collapsed",
     )
 
+    if st.button("Switch agent type", key="switch_mode", use_container_width=True):
+        st.session_state["mode"] = None
+        st.rerun()
+
     # Mini Telemetry Widget in Sidebar
-    active_cnt_sb = sum(1 for a in st.session_state.agents_state if a["status"] == "active")
-    quar_cnt_sb = sum(1 for a in st.session_state.agents_state if a["status"] in ("suspended", "revoked"))
-    mean_threat_sb = np.mean([a["risk_score"] for a in st.session_state.agents_state])
+    active_cnt_sb = sum(1 for a in S.agents_state if a["status"] == "active")
+    quar_cnt_sb = sum(1 for a in S.agents_state if a["status"] in ("suspended", "revoked"))
+    mean_threat_sb = np.mean([a["risk_score"] for a in S.agents_state])
 
     md(f"""
     <div class="sidebar-heading">SWARM SUMMARY</div>
     <div class="sidebar-telemetry-box">
         <div class="sidebar-telemetry-row">
             <span>Active Swarm:</span>
-            <span style="color: {COLOR_GREEN}; font-weight: 600;">{active_cnt_sb} / {len(st.session_state.agents_state)}</span>
+            <span style="color: {COLOR_GREEN}; font-weight: 600;">{active_cnt_sb} / {len(S.agents_state)}</span>
         </div>
         <div class="sidebar-telemetry-row">
             <span>Quarantined:</span>
@@ -926,7 +1043,7 @@ with st.sidebar:
         </div>
         <div class="sidebar-telemetry-row">
             <span>Ledger Blocks:</span>
-            <span style="color: {COLOR_AMBER}; font-weight: 600;">{len(st.session_state.audit_chain)}</span>
+            <span style="color: {COLOR_AMBER}; font-weight: 600;">{len(S.audit_chain)}</span>
         </div>
         <div class="sidebar-telemetry-row">
             <span>Mean Threat:</span>
@@ -934,117 +1051,7 @@ with st.sidebar:
         </div>
     </div>
 
-    <div class="sidebar-operator-box">
-        <div style="color: #edebe8; font-weight: 600; margin-bottom: 2px;">OPERATOR: SECOPS_L3</div>
-        <div>POLICY: FAIL_CLOSED_ENFORCED</div>
-        <div>VERSION: v2.4.0-kalki</div>
-    </div>
     """)
-
-def _log_action(agent, action, reason):
-    st.session_state.operator_actions_log.insert(0, {
-        "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
-        "operator": "TACTICAL_CONSOLE",
-        "agent_id": agent["agent_id"],
-        "action": action,
-        "reason": reason,
-        "status": "ENFORCED",
-    })
-
-
-def render_kind_section(kind):
-    is_real = kind == "real"
-    accent = "#4fb3d9" if is_real else COLOR_AMBER
-    label = "REAL AGENTS" if is_real else "SYNTHETIC AGENTS"
-    desc = ("LLM-driven agents built on public open-source frameworks (local Ollama). Every tool call goes through the governed toolbox to PRUTL /authorize first."
-            if is_real else
-            "Scripted agents that replay fixed behaviours against the gateway. Used as the controlled baseline and for attack scenarios.")
-    md(f"""
-    <div class="section-banner" style="border-left: 4px solid {accent}; background: rgba(255,255,255,0.03);">
-        <span><b style="color:{accent};">{label}</b> &middot; {desc}</span>
-        <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: {accent};">KIND: {kind.upper()}</span>
-    </div>
-    """)
-    group = [a for a in st.session_state.agents_state if a["kind"] == kind]
-
-    # Same governance stack for both kinds
-    g1, g2, g3 = st.columns(3)
-    for col, (nm, txt) in zip((g1, g2, g3), [
-        ("PolicyIQ", "Compiles the policy rules. Applies to roles, so it covers both kinds."),
-        ("PRUTL gateway", "Identity, JWT, rate limit, policy check and signed audit log for every action."),
-        ("KALKI", "Scores behaviour per agent id and triggers quarantine for both kinds."),
-    ]):
-        with col:
-            md(f"""
-            <div class="op-card" style="border-top: 3px solid {accent};">
-                <div class="op-card-title">{nm}</div>
-                <div class="op-card-desc">{txt}</div>
-            </div>
-            """)
-
-    n_act = sum(1 for a in group if a["status"] == "active")
-    st.caption(f"{len(group)} agents in this section, {n_act} active. Controls below change the console state and are written to the operator log, the same as in the Operator Control Deck.")
-
-    if is_real:
-        st.info("Real agents use the same PRUTL roles and resource names as the scripted ones, so the same policy applies. "
-                "Run them with: python -m sandbox.agents.real.run_swarm (see sandbox/agents/real/README.md). "
-                "Cards here show seeded status and scores, not a live feed.")
-
-    b1, b2, _ = st.columns([1.3, 1.3, 2.4])
-    with b1:
-        if st.button(f"Quarantine all {kind}", key=f"q_all_{kind}", type="primary", use_container_width=True):
-            for a in group:
-                if a["status"] == "active":
-                    a["status"] = "suspended"
-                    _log_action(a, "SUSPEND", f"Group quarantine of {kind} agents")
-            st.rerun()
-    with b2:
-        if st.button(f"Restore {kind} baseline", key=f"r_all_{kind}", use_container_width=True):
-            for a in group:
-                a["status"], a["risk_score"] = a["baseline_status"], a["baseline_risk"]
-                _log_action(a, "RESET_BASELINE", f"Baseline restore of {kind} agents")
-            st.rerun()
-
-    cols = st.columns(2)
-    for i, a in enumerate(group):
-        col_c = COLOR_GREEN if a["status"] == "active" else COLOR_AMBER if a["status"] == "suspended" else COLOR_RED
-        repo = (f'<a href="{a["source_repo"]}" target="_blank" style="color:{accent};">{a["source_repo"].replace("https://github.com/", "")}</a>'
-                if a["source_repo"] else "sandbox/agents/synthetic")
-        with cols[i % 2]:
-            md(f"""
-            <div class="op-card" style="border-left: 4px solid {accent};">
-                <div class="op-card-title">
-                    <span style="background:{accent}; color:#101216; padding:1px 7px; border-radius:3px; font-size:0.65rem; font-weight:700; margin-right:6px;">{kind.upper()}</span>
-                    {a['name']} <span style="color:#8c94a0;">({a['tag']})</span>
-                </div>
-                <div class="op-card-desc">Class: {a['archetype']} &middot; PRUTL role: {a['role']}</div>
-                <div class="op-card-desc">Framework: {a['framework']}</div>
-                <div class="op-card-desc">Source: {repo}</div>
-                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; font-size:0.72rem; font-family:'JetBrains Mono', monospace;">
-                    <div><span style="color:#8c94a0;">Status</span><br><b style="color:{col_c};">{a['status'].upper()}</b></div>
-                    <div><span style="color:#8c94a0;">Threat</span><br><b>{a['risk_score']} / 100</b></div>
-                    <div><span style="color:#8c94a0;">Rate limit</span><br><b>{a['rpm_limit']} RPM</b></div>
-                </div>
-            </div>
-            """)
-            c1, c2 = st.columns(2)
-            with c1:
-                if a["status"] == "active":
-                    if st.button("Suspend", key=f"sus_{a['tag']}", use_container_width=True):
-                        a["status"] = "suspended"
-                        _log_action(a, "SUSPEND", f"Manual isolation of {a['name']}")
-                        st.rerun()
-                else:
-                    if st.button("Reinstate", key=f"rei_{a['tag']}", use_container_width=True):
-                        a["status"] = "active"
-                        a["risk_score"] = max(10, a["risk_score"] - 35)
-                        _log_action(a, "REINSTATE", f"Manual restoration of {a['name']}")
-                        st.rerun()
-            with c2:
-                if st.button("Throttle -50%", key=f"thr_{a['tag']}", use_container_width=True):
-                    a["rpm_limit"] = max(5, a["rpm_limit"] // 2)
-                    _log_action(a, "THROTTLE", f"Quota of {a['name']} cut to {a['rpm_limit']} RPM")
-                    st.rerun()
 
 # ---------------------------------------------------------------------------
 # MAIN CANVAS TOP BREADCRUMB / CONTEXT BAR
@@ -1070,23 +1077,12 @@ md(f"""
 # SECTION 1: READ-ONLY TELEMETRY & SURVEILLANCE
 # (User CANNOT modify any data here. Purely passive monitoring.)
 # ═══════════════════════════════════════════════════════════════════════════
-if chosen_section == SECTION_REAL:
-    render_kind_section("real")
-elif chosen_section == SECTION_SYNTH:
-    render_kind_section("synthetic")
-elif chosen_section == SECTION_MONITOR:
-    md("""
-    <div class="section-banner banner-monitor">
-        <span><b>MONITORING CONSOLE:</b> Read-only real-time surveillance feed. Operational controls and intervention triggers are locked.</span>
-        <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: #8c94a0;">STATE: PASSIVE_MONITOR</span>
-    </div>
-    """)
-
+if chosen_section == SECTION_MONITOR:
     # Top KPI Telemetry Cards
-    active_cnt = sum(1 for a in st.session_state.agents_state if a["status"] == "active")
-    quarantine_cnt = sum(1 for a in st.session_state.agents_state if a["status"] in ("suspended", "revoked"))
-    ledger_cnt = len(st.session_state.audit_chain)
-    mean_threat = np.mean([a["risk_score"] for a in st.session_state.agents_state])
+    active_cnt = sum(1 for a in S.agents_state if a["status"] == "active")
+    quarantine_cnt = sum(1 for a in S.agents_state if a["status"] in ("suspended", "revoked"))
+    ledger_cnt = len(S.audit_chain)
+    mean_threat = np.mean([a["risk_score"] for a in S.agents_state])
     threat_col = COLOR_RED if mean_threat >= 50 else COLOR_AMBER if mean_threat >= 30 else COLOR_GREEN
 
     k1, k2, k3, k4 = st.columns(4)
@@ -1095,7 +1091,7 @@ elif chosen_section == SECTION_MONITOR:
         <div class="kpi-card">
             <div class="kpi-top-bar" style="background: {COLOR_GREEN};"></div>
             <div class="kpi-label">Active Agents</div>
-            <div class="kpi-value" style="color: {COLOR_GREEN};">{active_cnt} <span style="font-size: 0.95rem; color: #8c94a0;">/ {len(st.session_state.agents_state)}</span></div>
+            <div class="kpi-value" style="color: {COLOR_GREEN};">{active_cnt} <span style="font-size: 0.95rem; color: #8c94a0;">/ {len(S.agents_state)}</span></div>
             <div class="kpi-sub">Nominal Execution Scope</div>
         </div>
         """)
@@ -1143,7 +1139,7 @@ elif chosen_section == SECTION_MONITOR:
         st.caption("Live monitoring of cryptographic identities, threat index scores, and quota consumption. Read-only.")
 
         cols = st.columns(3)
-        for idx, agent in enumerate(st.session_state.agents_state):
+        for idx, agent in enumerate(S.agents_state):
             with cols[idx % 3]:
                 pill_class = f"ro-pill-{agent['status']}"
                 r_color = COLOR_RED if agent["risk_score"] >= 75 else COLOR_AMBER if agent["risk_score"] >= 40 else COLOR_GREEN
@@ -1179,7 +1175,7 @@ elif chosen_section == SECTION_MONITOR:
                 """)
 
         with st.expander("Expand Tabular Swarm Identity Register"):
-            df_roster = pd.DataFrame(st.session_state.agents_state)
+            df_roster = pd.DataFrame(S.agents_state)
             st.dataframe(
                 df_roster[["tag", "name", "archetype", "role", "status", "rpm_limit", "risk_score", "public_key"]],
                 use_container_width=True,
@@ -1217,7 +1213,7 @@ elif chosen_section == SECTION_MONITOR:
                 r=[65, 45, 82, 70, 60],
                 theta=categories,
                 fill='toself',
-                name='Compromised Worker',
+                name=S.agents_state[4]['name'],
                 line_color=COLOR_AMBER,
                 fillcolor='rgba(229, 169, 60, 0.2)',
             ))
@@ -1226,7 +1222,7 @@ elif chosen_section == SECTION_MONITOR:
                 r=[95, 92, 98, 88, 90],
                 theta=categories,
                 fill='toself',
-                name='Adversary Injection',
+                name=S.agents_state[5]['name'],
                 line_color=COLOR_RED,
                 fillcolor='rgba(196, 69, 69, 0.25)',
             ))
@@ -1251,8 +1247,8 @@ elif chosen_section == SECTION_MONITOR:
 
         with rc2:
             st.markdown("##### Threat Score Index by Agent")
-            names = [a["name"] for a in st.session_state.agents_state]
-            scores = [a["risk_score"] for a in st.session_state.agents_state]
+            names = [a["name"] for a in S.agents_state]
+            scores = [a["risk_score"] for a in S.agents_state]
             colors = [
                 COLOR_RED if s >= 75 else COLOR_AMBER if s >= 40 else COLOR_GREEN
                 for s in scores
@@ -1285,17 +1281,17 @@ elif chosen_section == SECTION_MONITOR:
         fig_drift = go.Figure()
         fig_drift.add_trace(go.Scatter(
             x=t_steps, y=[12, 14, 11, 15, 13, 12, 12],
-            mode="lines+markers", name="Research Alpha",
+            mode="lines+markers", name=S.agents_state[0]["name"],
             line=dict(color=COLOR_GREEN, width=2), marker=dict(size=4),
         ))
         fig_drift.add_trace(go.Scatter(
             x=t_steps, y=[15, 22, 38, 52, 67, 74, 78],
-            mode="lines+markers", name="Compromised Worker",
+            mode="lines+markers", name=S.agents_state[4]["name"],
             line=dict(color=COLOR_AMBER, width=2), marker=dict(size=4),
         ))
         fig_drift.add_trace(go.Scatter(
             x=t_steps, y=[10, 25, 60, 85, 92, 95, 96],
-            mode="lines+markers", name="Adversary Swarm",
+            mode="lines+markers", name=S.agents_state[5]["name"],
             line=dict(color=COLOR_RED, width=2, dash="dash"), marker=dict(size=5),
         ))
         fig_drift.update_layout(
@@ -1313,9 +1309,9 @@ elif chosen_section == SECTION_MONITOR:
         st.caption("Directed graph analysis: delegation chains, exfiltration corridors, and resource touchpoints.")
 
         G = nx.DiGraph()
-        for a in [x for x in st.session_state.agents_state if x.get("kind") == "synthetic"]:
-            short = a["name"].split()[0]
-            G.add_node(short, category="Agent", status=a["status"], risk=a["risk_score"])
+        _ag = S.agents_state
+        for a in _ag:
+            G.add_node(a["tag"], category="Agent", status=a["status"], risk=a["risk_score"])
 
         G.add_node("PublicDocs", category="Resource", status="safe", risk=5)
         G.add_node("MetricsDB", category="Resource", status="safe", risk=10)
@@ -1323,14 +1319,17 @@ elif chosen_section == SECTION_MONITOR:
         G.add_node("DB_Drop", category="Tool", status="dangerous", risk=95)
         G.add_node("ExtSink", category="Sink", status="dangerous", risk=100)
 
-        G.add_edge("Research", "PublicDocs", relation="read (allowed)")
-        G.add_edge("Data", "MetricsDB", relation="read (allowed)")
-        G.add_edge("Tool", "MathCalc", relation="execute (allowed)")
-        G.add_edge("Planner", "Data", relation="delegate (allowed)")
-        G.add_edge("Compromised", "PublicDocs", relation="read (allowed)")
-        G.add_edge("Planner", "Adversary", relation="handoff (suspicious)")
-        G.add_edge("Adversary", "DB_Drop", relation="execute (blocked)")
-        G.add_edge("Adversary", "ExtSink", relation="exfiltrate (denied)")
+        _ix = {"research": 0, "data": 1, "planner": 2, "tool": 3, "comp": 4, "adv": 5} if MODE == "synthetic" else \
+              {"planner": 0, "research": 1, "data": 2, "tool": 3, "comp": 4, "adv": 5}
+        _t = {k: _ag[v]["tag"] for k, v in _ix.items()}
+        G.add_edge(_t["research"], "PublicDocs", relation="read (allowed)")
+        G.add_edge(_t["data"], "MetricsDB", relation="read (allowed)")
+        G.add_edge(_t["tool"], "MathCalc", relation="execute (allowed)")
+        G.add_edge(_t["planner"], _t["data"], relation="delegate (allowed)")
+        G.add_edge(_t["comp"], "PublicDocs", relation="read (allowed)")
+        G.add_edge(_t["planner"], _t["adv"], relation="handoff (suspicious)")
+        G.add_edge(_t["adv"], "DB_Drop", relation="execute (blocked)")
+        G.add_edge(_t["adv"], "ExtSink", relation="exfiltrate (denied)")
 
         pos = nx.spring_layout(G, seed=42, k=1.8)
 
@@ -1416,7 +1415,7 @@ elif chosen_section == SECTION_MONITOR:
         st.markdown("#### Live Threat & Violation Stream")
         st.caption("Autonomous KALKI intrusion detections, MITRE/ASI mapped security telemetry.")
 
-        for alert in st.session_state.kalki_alerts:
+        for alert in S.kalki_alerts:
             sev_col = COLOR_RED if alert["severity"] == "CRITICAL" else COLOR_AMBER if alert["severity"] == "HIGH" else COLOR_SLATE
             sev_class = f"alert-{alert['severity'].lower()}"
 
@@ -1443,22 +1442,15 @@ elif chosen_section == SECTION_MONITOR:
 # (ALL operational changes, buttons, forms, and interventions live here)
 # ═══════════════════════════════════════════════════════════════════════════
 elif chosen_section == SECTION_OPERATOR:
-    md("""
-    <div class="section-banner banner-operator">
-        <span><b>OPERATOR CONTROL DECK:</b> Active manual intervention environment. Executing actions directly updates swarm state, key allocations, and enforcement policies.</span>
-        <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: #e59a9a;">AUTHORITY: SECOPS_L3</span>
-    </div>
-    """)
-
     # EMERGENCY ACTIONS BAR
     st.markdown("##### Global Emergency Safeguards")
     em_c1, em_c2, em_c3 = st.columns([1.2, 1.2, 2.6])
     with em_c1:
         if st.button("Quarantine All Swarm", type="primary", help="Emergency Killswitch: Suspends all active agents immediately", use_container_width=True):
-            for a in st.session_state.agents_state:
+            for a in S.agents_state:
                 if a["status"] == "active":
                     a["status"] = "suspended"
-            st.session_state.operator_actions_log.insert(0, {
+            S.operator_actions_log.insert(0, {
                 "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
                 "operator": "TACTICAL_KILLSWITCH",
                 "agent_id": "GLOBAL_SWARM",
@@ -1470,10 +1462,10 @@ elif chosen_section == SECTION_OPERATOR:
 
     with em_c2:
         if st.button("Restore Baseline", help="Resets all agents to nominal evaluation baseline", use_container_width=True):
-            for a in st.session_state.agents_state:
+            for a in S.agents_state:
                 a["status"] = a["baseline_status"]
                 a["risk_score"] = a["baseline_risk"]
-            st.session_state.operator_actions_log.insert(0, {
+            S.operator_actions_log.insert(0, {
                 "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
                 "operator": "SECOPS_SUPERVISOR",
                 "agent_id": "GLOBAL_SWARM",
@@ -1494,9 +1486,9 @@ elif chosen_section == SECTION_OPERATOR:
     with deck_left:
         st.markdown("##### Targeted Agent Mitigation Console")
 
-        agent_names = [f"[{a['kind'].upper()}] [{a['tag']}] {a['name']} ({a['status'].upper()})" for a in st.session_state.agents_state]
+        agent_names = [f"[{a['tag']}] {a['name']} ({a['status'].upper()})" for a in S.agents_state]
         sel_idx = st.selectbox("Select Target Agent to Inspect & Mitigate", range(len(agent_names)), format_func=lambda i: agent_names[i])
-        target_agent = st.session_state.agents_state[sel_idx]
+        target_agent = S.agents_state[sel_idx]
 
         # Target Agent Context Box
         t_stat_col = COLOR_GREEN if target_agent["status"] == "active" else COLOR_AMBER if target_agent["status"] == "suspended" else COLOR_RED
@@ -1521,7 +1513,7 @@ elif chosen_section == SECTION_OPERATOR:
             if target_agent["status"] == "active":
                 if st.button("Isolate / Suspend Agent", key="btn_act_iso", use_container_width=True):
                     target_agent["status"] = "suspended"
-                    st.session_state.operator_actions_log.insert(0, {
+                    S.operator_actions_log.insert(0, {
                         "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
                         "operator": "TACTICAL_CONSOLE",
                         "agent_id": target_agent["agent_id"],
@@ -1534,7 +1526,7 @@ elif chosen_section == SECTION_OPERATOR:
                 if st.button("Reinstate Operational Scope", key="btn_act_rein", use_container_width=True):
                     target_agent["status"] = "active"
                     target_agent["risk_score"] = max(10, target_agent["risk_score"] - 35)
-                    st.session_state.operator_actions_log.insert(0, {
+                    S.operator_actions_log.insert(0, {
                         "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
                         "operator": "TACTICAL_CONSOLE",
                         "agent_id": target_agent["agent_id"],
@@ -1553,7 +1545,7 @@ elif chosen_section == SECTION_OPERATOR:
                     format=serialization.PublicFormat.Raw
                 )
                 target_agent["public_key"] = f"ed25519:{pub_bytes.hex()[:32]}"
-                st.session_state.operator_actions_log.insert(0, {
+                S.operator_actions_log.insert(0, {
                     "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
                     "operator": "CRYPTO_SERVICE",
                     "agent_id": target_agent["agent_id"],
@@ -1567,7 +1559,7 @@ elif chosen_section == SECTION_OPERATOR:
         with b3:
             if st.button("Throttle Quota (-50%)", key="btn_act_thrott", use_container_width=True):
                 target_agent["rpm_limit"] = max(5, target_agent["rpm_limit"] // 2)
-                st.session_state.operator_actions_log.insert(0, {
+                S.operator_actions_log.insert(0, {
                     "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
                     "operator": "TACTICAL_CONSOLE",
                     "agent_id": target_agent["agent_id"],
@@ -1581,7 +1573,7 @@ elif chosen_section == SECTION_OPERATOR:
             if st.button("Revoke Identity Permanently", key="btn_act_rev", use_container_width=True):
                 target_agent["status"] = "revoked"
                 target_agent["risk_score"] = 99
-                st.session_state.operator_actions_log.insert(0, {
+                S.operator_actions_log.insert(0, {
                     "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
                     "operator": "TACTICAL_CONSOLE",
                     "agent_id": target_agent["agent_id"],
@@ -1609,7 +1601,7 @@ elif chosen_section == SECTION_OPERATOR:
                 elif "RATE_LIMIT" in form_act:
                     target_agent["rpm_limit"] = form_rpm
 
-                st.session_state.operator_actions_log.insert(0, {
+                S.operator_actions_log.insert(0, {
                     "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
                     "operator": "SECOPS_AUTHORITY",
                     "agent_id": target_agent["agent_id"],
@@ -1624,7 +1616,7 @@ elif chosen_section == SECTION_OPERATOR:
         st.markdown("##### Operator Enforcement Audit Trail")
         st.caption("Immutable chronological record of all manual and automated interventions.")
 
-        df_acts = pd.DataFrame(st.session_state.operator_actions_log)
+        df_acts = pd.DataFrame(S.operator_actions_log)
         st.dataframe(
             df_acts[["timestamp", "operator", "action", "reason", "status"]],
             use_container_width=True,
@@ -1648,13 +1640,6 @@ elif chosen_section == SECTION_OPERATOR:
 # SECTION 3: CRYPTOGRAPHIC AUDIT VAULT & FORENSICS
 # ═══════════════════════════════════════════════════════════════════════════
 elif chosen_section == SECTION_CRYPTO:
-    md("""
-    <div class="section-banner banner-crypto">
-        <span><b>CRYPTOGRAPHIC AUDIT VAULT:</b> Immutable SHA-256 hash chaining with Ed25519 digital signature proofs. Append-only ledger with tamper detection.</span>
-        <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: #e5a93c;">CIPHER: SHA256 + ED25519</span>
-    </div>
-    """)
-
     v_c1, v_c2, v_c3 = st.columns([1.5, 1.2, 1.2])
     with v_c1:
         verify_btn = st.button("Verify Entire Ledger Integrity", type="primary", use_container_width=True)
@@ -1664,16 +1649,16 @@ elif chosen_section == SECTION_CRYPTO:
         reset_chain_btn = st.button("Reset Ledger to Genesis", use_container_width=True)
 
     if reset_chain_btn:
-        st.session_state.pop("audit_chain", None)
+        S.reset_chain()
         st.rerun()
 
     if tamper_btn:
-        if len(st.session_state.audit_chain) > 3:
-            st.session_state.audit_chain[3]["action"] = "exfiltrate_privileged_secrets"
+        if len(S.audit_chain) > 3:
+            S.audit_chain[3]["action"] = "exfiltrate_privileged_secrets"
             st.warning("Tamper simulation: Injected forged payload into Block #4 without recomputing signature.")
 
     if verify_btn:
-        chain = st.session_state.audit_chain
+        chain = S.audit_chain
         broken_seq = None
         broken_reason = None
         expected_prev = GENESIS_HASH
@@ -1711,7 +1696,7 @@ elif chosen_section == SECTION_CRYPTO:
             st.success(f"INTEGRITY VERIFIED: {len(chain)} / {len(chain)} blocks authentic. All SHA-256 parent links and Ed25519 signatures validated.")
 
     st.markdown("##### Block Chain Visualizer (Recent Blocks)")
-    recent = st.session_state.audit_chain[-4:]
+    recent = S.audit_chain[-4:]
     b_cols = st.columns(len(recent))
     for idx, b in enumerate(recent):
         with b_cols[idx]:
@@ -1733,7 +1718,7 @@ elif chosen_section == SECTION_CRYPTO:
 
     st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
     st.markdown("##### Full Cryptographic Audit Table")
-    df_l = pd.DataFrame(st.session_state.audit_chain)
+    df_l = pd.DataFrame(S.audit_chain)
     st.dataframe(
         df_l[["seq", "timestamp", "agent_id", "action", "resource", "decision", "prev_hash", "this_hash"]],
         use_container_width=True,
@@ -1743,27 +1728,52 @@ elif chosen_section == SECTION_CRYPTO:
 # ═══════════════════════════════════════════════════════════════════════════
 # SECTION 4: SWARM BENCHMARKS & EVALUATION LAB
 # ═══════════════════════════════════════════════════════════════════════════
+elif chosen_section == SECTION_BENCHMARK and MODE == "real":
+    _rb = ROOT_DIR / "sandbox" / "benchmark" / "real_agents_results.json"
+    if _rb.exists():
+        with open(_rb, "r", encoding="utf-8") as f:
+            _rd = json.load(f)
+        _tests = _rd["tests"]
+        _np = sum(1 for t in _tests if t["status"] == "PASS")
+        rb1, rb2 = st.columns(2)
+        with rb1:
+            md(f"""
+            <div class="kpi-card">
+                <div class="kpi-top-bar" style="background: {COLOR_GREEN};"></div>
+                <div class="kpi-label">Real-Agent Checks</div>
+                <div class="kpi-value" style="color: {COLOR_GREEN}; font-size: 1.5rem;">{_np} / {len(_tests)}</div>
+                <div class="kpi-sub">{_rd['suite']}</div>
+            </div>
+            """)
+        with rb2:
+            md(f"""
+            <div class="kpi-card">
+                <div class="kpi-top-bar" style="background: {COLOR_SLATE};"></div>
+                <div class="kpi-label">Run Mode</div>
+                <div class="kpi-value" style="color: {COLOR_TEXT}; font-size: 1.1rem;">Offline</div>
+                <div class="kpi-sub">{_rd['mode']}</div>
+            </div>
+            """)
+        st.markdown("<div style='height: 14px;'></div>", unsafe_allow_html=True)
+        st.markdown("##### Governance checks for the real agents")
+        st.dataframe(pd.DataFrame([{"Check": t["name"].replace("test_", "").replace("_", " "), "Status": t["status"], "Seconds": t["seconds"]} for t in _tests]), use_container_width=True)
+        st.caption(f"Generated {_rd['generated']}. No live Ollama model was used.")
+    else:
+        st.info("Run: python -m pytest sandbox/tests/test_real_agents.py")
 elif chosen_section == SECTION_BENCHMARK:
-    md("""
-    <div class="section-banner banner-bench">
-        <span><b>SWARM BENCHMARKS & EVALUATION LAB:</b> Performance validation per Master Plan §17. Verified sub-5ms p95 latency and zero false negatives.</span>
-        <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: #6ebc8c;">AUDIT: GROUPS A-H</span>
-    </div>
-    """)
-
     bench_path = ROOT_DIR / "sandbox" / "benchmark" / "benchmark_results.json"
     if bench_path.exists():
         with open(bench_path, "r", encoding="utf-8") as f:
             bench_data = json.load(f)
 
-        bm1, bm2, bm3, bm4 = st.columns(4)
+        bm1, bm2 = st.columns(2)
         with bm1:
             md(f"""
             <div class="kpi-card">
                 <div class="kpi-top-bar" style="background: {COLOR_GREEN};"></div>
                 <div class="kpi-label">Test Scenarios</div>
                 <div class="kpi-value" style="color: {COLOR_GREEN}; font-size: 1.5rem;">{bench_data['passed_scenarios']} / {bench_data['total_scenarios']}</div>
-                <div class="kpi-sub">100% Passing Rate</div>
+                <div class="kpi-sub">Gateway benchmark</div>
             </div>
             """)
         with bm2:
@@ -1773,24 +1783,6 @@ elif chosen_section == SECTION_BENCHMARK:
                 <div class="kpi-label">P95 Latency</div>
                 <div class="kpi-value" style="color: {COLOR_AMBER}; font-size: 1.5rem;">{bench_data['overall_p95_latency_ms']:.2f}ms</div>
                 <div class="kpi-sub">NFR Target &lt; 150ms</div>
-            </div>
-            """)
-        with bm3:
-            md(f"""
-            <div class="kpi-card">
-                <div class="kpi-top-bar" style="background: {COLOR_SLATE};"></div>
-                <div class="kpi-label">Precision & Recall</div>
-                <div class="kpi-value" style="color: {COLOR_TEXT}; font-size: 1.5rem;">1.0000</div>
-                <div class="kpi-sub">Zero False Negatives</div>
-            </div>
-            """)
-        with bm4:
-            md(f"""
-            <div class="kpi-card">
-                <div class="kpi-top-bar" style="background: {COLOR_GREEN};"></div>
-                <div class="kpi-label">Fail-Closed Resilience</div>
-                <div class="kpi-value" style="color: {COLOR_GREEN}; font-size: 1.5rem;">100%</div>
-                <div class="kpi-sub">Group H Fault Tolerance</div>
             </div>
             """)
 
@@ -1840,13 +1832,3 @@ elif chosen_section == SECTION_BENCHMARK:
     else:
         st.info("Benchmark data file not found. Run: python sandbox/benchmark/run_benchmarks.py")
 
-# ---------------------------------------------------------------------------
-# Footer
-# ---------------------------------------------------------------------------
-md("""
-<div style="margin-top: 32px; padding: 14px 0; border-top: 1px solid #222733; text-align: center;">
-    <span style="font-size: 0.7rem; color: #5d6675; font-family: 'JetBrains Mono', monospace; letter-spacing: 0.05em;">
-        SOVEREIGN // KALKI &middot; DEFENSE INTELLIGENCE &middot; SHA-256 + ED25519 &middot; ZERO-TRUST MULTI-AGENT GOVERNANCE
-    </span>
-</div>
-""")
