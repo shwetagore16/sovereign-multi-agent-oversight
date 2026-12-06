@@ -50,3 +50,11 @@ event records, (3) synthetic and real stay separate and the synthetic suite is u
 * Real LLMs are not deterministic, so the 134-action benchmark (100% scores) stays on the synthetic agents.
 * Small 3B models can fail tool calling or JSON output; use a bigger model if runs are flaky.
 * Not yet run against a real Ollama model on a GPU (the build machine had none). The HTTP paths are tested against a fake server.
+
+## Dashboard
+
+`python -m streamlit run dashboard/streamlit_app/app.py` opens the console. The sidebar has two
+separate sections, "Real Agents (LLM)" (blue badges, framework and source repo shown) and
+"Synthetic Agents (scripted)" (amber badges). Both show PolicyIQ, PRUTL and KALKI as the shared
+governance stack and have the same controls. The cards show seeded status and scores, and the
+buttons change console state; they are not wired to a live gateway feed yet.
