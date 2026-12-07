@@ -460,6 +460,11 @@ header[data-testid="stHeader"] {
     color: #e57373;
     border: 1px solid rgba(196, 69, 69, 0.35);
 }
+.ro-pill-watchlist {
+    background: rgba(229, 169, 60, 0.15);
+    color: #e5a93c;
+    border: 1px solid rgba(229, 169, 60, 0.35);
+}
 .ro-row {
     display: flex;
     justify-content: space-between;
@@ -1042,7 +1047,7 @@ with st.sidebar:
         st.rerun()
 
     # Mini Telemetry Widget in Sidebar
-    active_cnt_sb = sum(1 for a in S.agents_state if a["status"] == "active")
+    active_cnt_sb = sum(1 for a in S.agents_state if a["status"] in ("active", "watchlist"))
     quar_cnt_sb = sum(1 for a in S.agents_state if a["status"] in ("suspended", "revoked"))
     mean_threat_sb = np.mean([a["risk_score"] for a in S.agents_state])
 
@@ -1095,7 +1100,7 @@ md(f"""
 # ═══════════════════════════════════════════════════════════════════════════
 if chosen_section == SECTION_MONITOR:
     # Top KPI Telemetry Cards
-    active_cnt = sum(1 for a in S.agents_state if a["status"] == "active")
+    active_cnt = sum(1 for a in S.agents_state if a["status"] in ("active", "watchlist"))
     quarantine_cnt = sum(1 for a in S.agents_state if a["status"] in ("suspended", "revoked"))
     ledger_cnt = len(S.audit_chain)
     mean_threat = np.mean([a["risk_score"] for a in S.agents_state])
@@ -1381,7 +1386,7 @@ if chosen_section == SECTION_MONITOR:
             if data.get("status") in ("revoked", "dangerous"):
                 col = COLOR_RED
                 sz = 24
-            elif data.get("status") == "suspended":
+            elif data.get("status") in ("suspended", "watchlist"):
                 col = COLOR_AMBER
                 sz = 20
             elif data.get("category") == "Agent":
@@ -1469,7 +1474,7 @@ elif chosen_section == SECTION_OPERATOR:
     with em_c1:
         if st.button("Quarantine All Swarm", type="primary", help="Emergency Killswitch: Suspends all active agents immediately", use_container_width=True):
             for a in S.agents_state:
-                if a["status"] == "active":
+                if a["status"] in ("active", "watchlist"):
                     a["status"] = "suspended"
             S.operator_actions_log.insert(0, {
                 "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
@@ -1512,7 +1517,7 @@ elif chosen_section == SECTION_OPERATOR:
         target_agent = S.agents_state[sel_idx]
 
         # Target Agent Context Box
-        t_stat_col = COLOR_GREEN if target_agent["status"] == "active" else COLOR_AMBER if target_agent["status"] == "suspended" else COLOR_RED
+        t_stat_col = COLOR_GREEN if target_agent["status"] == "active" else COLOR_AMBER if target_agent["status"] in ("suspended", "watchlist") else COLOR_RED
         md(f"""
         <div class="op-card" style="border-left: 3px solid {t_stat_col};">
             <div class="op-card-title">{target_agent['name']} ({target_agent['tag']})</div>
@@ -1531,7 +1536,7 @@ elif chosen_section == SECTION_OPERATOR:
         st.markdown("###### Quick Action Commands")
         b1, b2 = st.columns(2)
         with b1:
-            if target_agent["status"] == "active":
+            if target_agent["status"] in ("active", "watchlist"):
                 if st.button("Isolate / Suspend Agent", key="btn_act_iso", use_container_width=True):
                     target_agent["status"] = "suspended"
                     S.operator_actions_log.insert(0, {
@@ -1633,6 +1638,66 @@ elif chosen_section == SECTION_OPERATOR:
                 st.success(f"Successfully enforced {form_act} on {target_agent['name']}.")
                 st.rerun()
 
+        if MODE == "synthetic":
+            st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True)
+            st.markdown("###### Threat Index Injection (Demo)")
+            st.caption("Demo control: raises the selected agent's threat index so KALKI's automatic tiered response can be demonstrated. Synthetic mode only.")
+            inj_val = st.slider(
+                "Injected Threat Index",
+                min_value=0, max_value=100,
+                value=int(target_agent["risk_score"]),
+                key=f"threat_inject_{target_agent['agent_id']}",
+            )
+            if st.button("Apply Threat Index", key="btn_threat_inject", use_container_width=True):
+                target_agent["risk_score"] = inj_val
+                S.operator_actions_log.insert(0, {
+                    "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
+                    "operator": "SECOPS_AUTHORITY",
+                    "agent_id": target_agent["agent_id"],
+                    "action": f"THREAT_INDEX_OVERRIDE ({inj_val})",
+                    "reason": f"Operator injected threat index {inj_val} on {target_agent['name']} (demo)",
+                    "status": "ENFORCED",
+                })
+                _sev_rank = {"active": 0, "watchlist": 1, "suspended": 2, "revoked": 3}
+                _cur = _sev_rank.get(target_agent["status"], 0)
+                if inj_val > 90:
+                    _tgt_status, _tgt_rank, _act, _why = "revoked", 3, "AUTO_REVOKE", "above revocation threshold 90"
+                elif inj_val > 75:
+                    _tgt_status, _tgt_rank, _act, _why = "suspended", 2, "AUTO_SUSPEND", "above suspension threshold 75"
+                elif inj_val > 40:
+                    _tgt_status, _tgt_rank, _act, _why = "watchlist", 1, "AUTO_WATCHLIST", "above watchlist threshold 40"
+                else:
+                    _tgt_status, _tgt_rank, _act, _why = None, 0, "AUTO_EVALUATE", "below all response thresholds"
+                if _tgt_status is not None and _tgt_rank > _cur:
+                    target_agent["status"] = _tgt_status
+                    S.operator_actions_log.insert(0, {
+                        "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
+                        "operator": "KALKI_AUTORESPONSE",
+                        "agent_id": target_agent["agent_id"],
+                        "action": _act,
+                        "reason": f"KALKI detected threat index {inj_val} on {target_agent['name']}, {_why}. Status set to {_tgt_status.upper()}.",
+                        "status": "ENFORCED",
+                    })
+                elif _tgt_status is not None:
+                    S.operator_actions_log.insert(0, {
+                        "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
+                        "operator": "KALKI_AUTORESPONSE",
+                        "agent_id": target_agent["agent_id"],
+                        "action": "AUTO_EVALUATE",
+                        "reason": f"KALKI detected threat index {inj_val} on {target_agent['name']}, {_why}, but a stronger containment ({target_agent['status'].upper()}) is already enforced.",
+                        "status": "NO ACTION",
+                    })
+                else:
+                    S.operator_actions_log.insert(0, {
+                        "timestamp": datetime.now(timezone.utc).strftime("%H:%M:%S"),
+                        "operator": "KALKI_AUTORESPONSE",
+                        "agent_id": target_agent["agent_id"],
+                        "action": "AUTO_EVALUATE",
+                        "reason": f"KALKI evaluated threat index {inj_val} on {target_agent['name']}: {_why}. Monitoring continues.",
+                        "status": "NO ACTION",
+                    })
+                st.rerun()
+
     with deck_right:
         st.markdown("##### Operator Enforcement Audit Trail")
         st.caption("Immutable chronological record of all manual and automated interventions.")
@@ -1649,7 +1714,7 @@ elif chosen_section == SECTION_OPERATOR:
         <div class="op-card">
             <div class="op-card-title">Enforcement Policy Summary</div>
             <div style="font-size: 0.72rem; color: #8c94a0; line-height: 1.5;">
-                &bull; <b>Fail-Closed:</b> Any agent crossing risk threshold 75 is automatically quarantined.<br>
+                &bull; <b>Tiered Auto-Response:</b> threat index above 40 moves the agent to the watchlist, above 75 triggers automatic suspension, above 90 triggers permanent revocation.<br>
                 &bull; <b>Dual Custody:</b> Operator manual actions override automated baselines and append cryptographic signatures.<br>
                 &bull; <b>Rate Limiting:</b> Quota throttles are enforced at the API gateway layer.
             </div>
